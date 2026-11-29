@@ -1,5 +1,6 @@
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Okisioli.Teacups.UI.Controls.Avalonia;
@@ -53,6 +54,46 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 Assert.False(root.DialogSheet.IsExpanded);
                 Assert.Same(appPage, root.DialogNavigationPage.CurrentPage);
                 Assert.False(centeredModel.HasCloseSubscribers);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData(true, true)]
+    public Task ShowDialogAsync_OutsideTouch_DismissesOnlyNonModalSheet(bool? modal, bool staysOpen)
+    {
+        return uiThread.RunAsync(async () =>
+        {
+            var root = new RootView { MainContent = new UserControl() };
+            root.DialogSheet.CloseTransition = null;
+            var window = new Window { Content = root, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+                IDialogService service = new DialogService(
+                    root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
+                var viewModel = new TestViewModel();
+                var result = service.ShowDialogAsync<TestViewModel, UserControl>(viewModel, modal: modal);
+
+                Assert.Equal(staysOpen, root.DialogSheet.IsModal);
+                var touch = new Pointer(1, PointerType.Touch, true);
+                var press = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other);
+                root.RaiseEvent(new PointerPressedEventArgs(root, touch, window, default, 0, press, KeyModifiers.None));
+
+                Assert.Equal(staysOpen, root.DialogSheet.IsExpanded);
+                if (staysOpen)
+                {
+                    Assert.False(result.IsCompleted);
+                    viewModel.RequestClose(true);
+                }
+
+                Assert.Equal(staysOpen, await result.WaitAsync(AvaloniaUiThread.Timeout));
+                Assert.False(root.DialogSheet.IsExpanded);
             }
             finally
             {
@@ -183,9 +224,32 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
         }));
     }
 
+    [Fact]
+    public Task ShowDialogAsync_ModalFullScreen_BlocksBackUntilViewModelCloses()
+    {
+        return uiThread.RunAsync(() => CheckDialogAsync(
+            confirmOnBackNavigation: false, expectedResult: true, async (navigation, viewModel) =>
+            {
+                var dialogPage = navigation.CurrentPage!;
+                var systemBack = new RoutedEventArgs(Page.PageNavigationSystemBackButtonPressedEvent);
+                dialogPage.RaiseEvent(systemBack);
+                Assert.True(systemBack.Handled);
+
+                var hostBack = new RoutedEventArgs(TopLevel.BackRequestedEvent);
+                TopLevel.GetTopLevel(navigation)!.RaiseEvent(hostBack);
+                Assert.True(hostBack.Handled);
+
+                // The NavigationPage edge swipe attempts this same pop.
+                Assert.Null(await navigation.PopAsync());
+                Assert.Same(dialogPage, navigation.CurrentPage);
+
+                viewModel.RequestClose(true);
+            }, modal: true));
+    }
+
     private static async Task CheckDialogAsync(
         bool confirmOnBackNavigation, bool expectedResult,
-        Func<NavigationPage, TestViewModel, Task> dismiss)
+        Func<NavigationPage, TestViewModel, Task> dismiss, bool? modal = null)
     {
         var previousPage = new ContentPage();
         var navigation = new NavigationPage { PageTransition = null };
@@ -198,7 +262,7 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
 
             var service = new DialogService(navigation, sheet, confirmOnBackNavigation);
             var viewModel = new TestViewModel();
-            var result = service.ShowDialogAsync<TestViewModel, UserControl>(viewModel, fullScreen: true);
+            var result = service.ShowDialogAsync<TestViewModel, UserControl>(viewModel, fullScreen: true, modal: modal);
 
             var page = Assert.IsType<ContentPage>(navigation.CurrentPage);
             Assert.False(sheet.IsExpanded);

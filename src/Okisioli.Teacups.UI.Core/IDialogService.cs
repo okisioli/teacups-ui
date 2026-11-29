@@ -12,11 +12,16 @@ public interface IDialogService
     /// <typeparam name="TView">A platform user control with a public parameterless constructor.</typeparam>
     /// <param name="viewModel">The view model to display in the dialog.</param>
     /// <param name="fullScreen">Uses the platform's full-screen presentation when true. Defaults to false.</param>
+    /// <param name="modal">
+    /// Whether the dialog is modal. When omitted or <see langword="null"/>, defaults to
+    /// <see langword="true"/> on WPF and <see langword="false"/> on Avalonia.
+    /// </param>
     /// <returns><see langword="true"/> when the dialog is accepted; otherwise, <see langword="false"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="viewModel"/> is null.</exception>
     /// <exception cref="ArgumentException"><typeparamref name="TView"/> is not a user control for this platform.</exception>
     /// <remarks>Use a separate view model instance for each open dialog. The first close request or platform dismissal determines the result.</remarks>
-    Task<bool> ShowDialogAsync<TViewModel, TView>(TViewModel viewModel, bool fullScreen = false)
+    Task<bool> ShowDialogAsync<TViewModel, TView>(
+        TViewModel viewModel, bool fullScreen = false, bool? modal = null)
         where TViewModel : IDialogViewModel
         where TView : class, new();
 }

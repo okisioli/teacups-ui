@@ -15,6 +15,7 @@
         <TextBlock Margin="0,16,0,0"
                    TextWrapping="Wrap"
                    Text="Open a dialog hosted by the WPF dialog service." />
+        <CheckBox x:Name="ModalDialog" Margin="0,16,0,0" Content="Modal" IsChecked="True" />
         <Button Margin="0,16,0,0"
                 HorizontalAlignment="Left"
                 Padding="12,6"

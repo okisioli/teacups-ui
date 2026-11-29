@@ -17,7 +17,7 @@ public partial class MainWindow : Window
     private async void OnShowDialogClick(object sender, RoutedEventArgs args)
     {
         var accepted = await dialogService.ShowDialogAsync<DialogViewModel, DialogView>(
-            new DialogViewModel());
+            new DialogViewModel(), modal: ModalDialog.IsChecked == true);
         DialogResultText.Text = accepted ? "Dialog accepted." : "Dialog cancelled.";
     }
 }

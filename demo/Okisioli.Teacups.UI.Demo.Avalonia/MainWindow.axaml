@@ -220,6 +220,7 @@
                    TextWrapping="Wrap"
                    Text="Open a centered or full-screen dialog." />
         <CheckBox x:Name="FullScreenDialog" Content="Full screen" />
+        <CheckBox x:Name="ModalDialog" Content="Modal" />
         <Button HorizontalAlignment="Left" Content="Show dialog"
                 IsEnabled="{Binding CanShowDialog}" Click="OnShowDialogClick" />
         <TextBlock Text="{Binding DialogResult}" />
