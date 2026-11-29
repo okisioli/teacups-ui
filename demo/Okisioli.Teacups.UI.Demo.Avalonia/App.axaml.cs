@@ -33,7 +33,7 @@ public partial class App : Application
     private static RootView CreateDemoView()
     {
         var root = new RootView();
-        var dialogService = new DialogService<DialogViewModel, DialogView>(
+        var dialogService = new DialogService(
             root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
         var popupService = new PopupService(root);
         root.MainContent = new MainWindow(dialogService, popupService);

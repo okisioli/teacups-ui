@@ -25,7 +25,7 @@ Use [`RootView`](src/Okisioli.Teacups.UI.Controls.Avalonia/README.md#root-view) 
 
 ```csharp
 var root = new RootView { MainContent = appView };
-var dialogs = new DialogService<DialogViewModel, DialogView>(
+var dialogs = new DialogService(
     root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
 var popups = new PopupService(root);
 ```
@@ -34,7 +34,12 @@ See the [Avalonia demo startup](demo/Okisioli.Teacups.UI.Demo.Avalonia/App.axaml
 
 To build your own shell, layer the app content (or its dialog sheet), an interactive snackbar presenter, and a toast presenter with hit testing disabled in a `Grid`, in that order. A custom shell supplies its own popup wiring because `PopupService` takes a `RootView`.
 
-For WPF and Avalonia, use the platform package's implementation of `IDispatcherService` to queue work on the UI thread and `IDialogService<TViewModel, TView>` to show a dialog for a view model and await whether it was accepted.
+Both WPF and Avalonia provide `IDispatcherService` for queuing work on the UI thread and `IDialogService` for showing dialogs. Reuse the service for different views and view models. Dialogs are centered by default.
+
+```csharp
+var accepted = await dialogs.ShowDialogAsync<DialogViewModel, DialogView>(
+    completion => new DialogViewModel(completion), fullScreen: true);
+```
 
 ## Demos
 

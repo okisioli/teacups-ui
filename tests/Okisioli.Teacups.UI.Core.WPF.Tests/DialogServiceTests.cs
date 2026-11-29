@@ -33,10 +33,19 @@ public sealed class DialogServiceTests
         return RunDialogTestAsync((window, _) => window.Close(), expectedResult: false);
     }
 
+    [Fact]
+    public async Task ShowDialogAsync_InvalidViewType_RejectsViewBeforeCreatingViewModel()
+    {
+        IDialogService service = new DialogService(Dispatcher.CurrentDispatcher);
+        var error = await Assert.ThrowsAsync<ArgumentException>(() =>
+            service.ShowDialogAsync<string, object>(_ => throw new InvalidOperationException()));
+        Assert.Equal("TView", error.ParamName);
+    }
+
     [Theory]
     [InlineData(false, WindowState.Normal)]
     [InlineData(true, WindowState.Maximized)]
-    public Task ShowDialogAsync_FullScreenConfigured_UsesExpectedWindowState(bool fullScreen, WindowState expected)
+    public Task ShowDialogAsync_FullScreenOption_UsesExpectedWindowState(bool fullScreen, WindowState expected)
     {
         return RunDialogTestAsync((window, _) =>
         {
@@ -77,9 +86,10 @@ public sealed class DialogServiceTests
         Dispatcher dispatcher, Action<Window, IDialogCompletion> dismiss, bool expectedResult, bool fullScreen)
     {
         var loaded = new TaskCompletionSource<Window>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var service = new DialogService<TestViewModel, TestView>(dispatcher) { FullScreen = fullScreen };
+        var service = new DialogService(dispatcher);
         TestViewModel? model = null;
-        var result = service.ShowDialogAsync(completion => model = new TestViewModel(completion, loaded));
+        var result = service.ShowDialogAsync<TestViewModel, TestView>(
+            completion => model = new TestViewModel(completion, loaded), fullScreen: fullScreen);
         var first = await Task.WhenAny(loaded.Task, result).WaitAsync(Timeout);
         if (first == result)
         {

@@ -11,8 +11,6 @@ namespace Okisioli.Teacups.UI.Core.Avalonia;
 /// <summary>
 /// Shows Avalonia user controls in a centered drawer sheet or as full-screen navigation pages.
 /// </summary>
-/// <typeparam name="TViewModel">The type of the dialog view model.</typeparam>
-/// <typeparam name="TView">A <see cref="UserControl"/> with a public parameterless constructor.</typeparam>
 /// <param name="navigationPage">The navigation page that hosts the dialog.</param>
 /// <param name="dialogSheet">The shell's drawer sheet reserved for dialogs.</param>
 /// <param name="confirmOnBackNavigation">
@@ -26,32 +24,33 @@ namespace Okisioli.Teacups.UI.Core.Avalonia;
 /// Set <see cref="Button.IsDefault"/> on the view's confirmation button
 /// to enable Enter.
 /// </remarks>
-public class DialogService<TViewModel, TView>(NavigationPage navigationPage, DrawerSheet dialogSheet, bool confirmOnBackNavigation) : IDialogService<TViewModel, TView>
-    where TView : UserControl, new()
+public class DialogService(NavigationPage navigationPage, DrawerSheet dialogSheet, bool confirmOnBackNavigation) : IDialogService
 {
     /// <inheritdoc />
-    public bool FullScreen { get; set; }
-
-    /// <inheritdoc />
-    public Task<bool> ShowDialogAsync(TViewModel viewModel)
+    public Task<bool> ShowDialogAsync<TViewModel, TView>(TViewModel viewModel, bool fullScreen = false)
+        where TView : class, new()
     {
-        return ShowDialogAsync(_ => viewModel);
+        return ShowDialogAsync<TViewModel, TView>(_ => viewModel, fullScreen);
     }
 
     /// <inheritdoc />
-    public Task<bool> ShowDialogAsync(Func<IDialogCompletion, TViewModel> viewModelFactory)
+    public Task<bool> ShowDialogAsync<TViewModel, TView>(Func<IDialogCompletion, TViewModel> viewModelFactory, bool fullScreen = false)
+        where TView : class, new()
     {
+        if (!typeof(UserControl).IsAssignableFrom(typeof(TView)))
+        {
+            throw new ArgumentException("The dialog view type must derive from Avalonia.Controls.UserControl.", nameof(TView));
+        }
+
         var completion = new DialogCompletion();
         var viewModel = viewModelFactory(completion);
-        var view = new TView
-        {
-            DataContext = viewModel
-        };
+        var view = (UserControl)(object)new TView();
+        view.DataContext = viewModel;
 
-        return FullScreen ? ShowPageAsync(view, completion) : ShowSheetAsync(view, completion);
+        return fullScreen ? ShowPageAsync(view, completion) : ShowSheetAsync(view, completion);
     }
 
-    private async Task<bool> ShowSheetAsync(TView view, DialogCompletion completion)
+    private async Task<bool> ShowSheetAsync(UserControl view, DialogCompletion completion)
     {
         if (!dialogSheet.IsAttachedToVisualTree() || dialogSheet.SheetContent is not null || dialogSheet.IsExpanded)
         {
@@ -102,7 +101,7 @@ public class DialogService<TViewModel, TView>(NavigationPage navigationPage, Dra
         }
     }
 
-    private async Task<bool> ShowPageAsync(TView view, DialogCompletion completion)
+    private async Task<bool> ShowPageAsync(UserControl view, DialogCompletion completion)
     {
         var page = new ContentPage
         {
