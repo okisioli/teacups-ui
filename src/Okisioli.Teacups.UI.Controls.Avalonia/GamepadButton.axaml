@@ -39,9 +39,6 @@
         </Style>
     </UserControl.Styles>
     <Grid x:Name="PickerSurface">
-        <Grid.RenderTransform>
-            <TranslateTransform />
-        </Grid.RenderTransform>
         <Grid x:Name="PickerChoices">
             <Grid x:Name="Track" Width="90.4" Height="90.4"
                   HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">

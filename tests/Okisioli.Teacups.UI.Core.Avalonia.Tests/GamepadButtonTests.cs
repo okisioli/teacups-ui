@@ -16,6 +16,7 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
     [InlineData(0, 0, false, GamepadButtonSelection.Center)]
     [InlineData(-60, 0, false, GamepadButtonSelection.Left)]
     [InlineData(60, 0, false, GamepadButtonSelection.Right)]
+    [InlineData(0, -80, false, null)]
     [InlineData(60, -80, false, null)]
     [InlineData(60, 0, true, GamepadButtonSelection.Right)]
     public Task PointerRelease_AtGestureDestination_ReportsOneOutcome(
@@ -50,13 +51,20 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
 
             var destination = start + new Vector(x, y);
             var move = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
+            if (y < 0 || moveUpBeforeRelease)
+            {
+                // Exercise upward movement after the 220 ms picker reveal.
+                await Task.Delay(TimeSpan.FromMilliseconds(250));
+            }
             if (moveUpBeforeRelease)
             {
                 gamepad.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, gamepad, pointer,
                     window, start + new Vector(0, -80), 1, move, KeyModifiers.None));
+                Assert.Equal(start.Y, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value.Y);
             }
             gamepad.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, gamepad, pointer,
                 window, destination, 2, move, KeyModifiers.None));
+            Assert.Equal(start.Y, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value.Y);
             var release = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
             gamepad.RaiseEvent(new PointerReleasedEventArgs(gamepad, pointer, window, destination, 3, release,
                 KeyModifiers.None, MouseButton.Left));
