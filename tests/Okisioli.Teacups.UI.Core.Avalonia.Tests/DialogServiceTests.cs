@@ -36,17 +36,18 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                     : service.ShowDialogAsync("Rename", "Enter a name.");
 
                 var view = Assert.IsAssignableFrom<UserControl>(root.DialogSheet.SheetContent);
-                var controls = view.GetVisualDescendants().ToArray();
-                Assert.Contains(controls.OfType<TextBlock>(), text => text.Text == "Enter a name.");
+                var body = Assert.IsType<StackPanel>(view.Content);
+                var message = Assert.Single(body.Children.OfType<ScrollViewer>());
+                Assert.Equal("Enter a name.", Assert.IsType<TextBlock>(message.Content).Text);
                 if (withInput)
                 {
-                    var input = Assert.Single(controls.OfType<TextBox>());
+                    var input = Assert.Single(body.Children.OfType<TextBox>());
                     Assert.Equal("Original", input.Text);
                     input.Text = finalText;
                 }
                 else
                 {
-                    Assert.Empty(controls.OfType<TextBox>());
+                    Assert.Empty(body.Children.OfType<TextBox>());
                 }
 
                 if (choice == DialogChoice.Dismissed)
@@ -61,7 +62,8 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                         DialogChoice.Neutral => "Skip",
                         _ => withInput ? "Rename" : "OK"
                     };
-                    var button = Assert.Single(controls.OfType<Button>(), button =>
+                    var actions = Assert.Single(body.Children.OfType<WrapPanel>());
+                    var button = Assert.Single(actions.Children.OfType<Button>(), button =>
                         button.Content is TextBlock text && text.Text == label);
                     Assert.Equal(choice == DialogChoice.Positive, button.IsDefault);
                     button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
