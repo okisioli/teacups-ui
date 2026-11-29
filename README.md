@@ -34,11 +34,11 @@ See the [Avalonia demo startup](demo/Okisioli.Teacups.UI.Demo.Avalonia/App.axaml
 
 To build your own shell, layer the app content (or its dialog sheet), an interactive snackbar presenter, and a toast presenter with hit testing disabled in a `Grid`, in that order. A custom shell supplies its own popup wiring because `PopupService` takes a `RootView`.
 
-Both WPF and Avalonia provide `IDispatcherService` for queuing work on the UI thread and `IDialogService` for showing dialogs. Reuse the service for different views and view models. Dialogs are centered by default.
+Both WPF and Avalonia provide `IDispatcherService` for queuing work on the UI thread and `IDialogService` for showing dialogs. Pass a fresh `IDialogViewModel` that raises `CloseRequested` to accept or cancel.
 
 ```csharp
 var accepted = await dialogs.ShowDialogAsync<DialogViewModel, DialogView>(
-    completion => new DialogViewModel(completion), fullScreen: true);
+    new DialogViewModel(), fullScreen: true);
 ```
 
 ## Demos

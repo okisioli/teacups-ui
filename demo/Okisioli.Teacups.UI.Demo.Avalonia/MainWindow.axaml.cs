@@ -80,7 +80,7 @@ public partial class MainWindow : UserControl
         }
 
         var accepted = await dialogService.ShowDialogAsync<DialogViewModel, DialogView>(
-            completion => new DialogViewModel(completion), fullScreen: FullScreenDialog.IsChecked == true);
+            new DialogViewModel(), fullScreen: FullScreenDialog.IsChecked == true);
         DialogResult = accepted ? "Dialog accepted." : "Dialog cancelled.";
         DataContext = null;
         DataContext = this;
