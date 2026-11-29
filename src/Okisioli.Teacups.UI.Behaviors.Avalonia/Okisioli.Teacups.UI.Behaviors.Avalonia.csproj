@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Okisioli.Teacups.UI.Behaviors.Avalonia</PackageId>
-    <Version>0.12.1</Version>
+    <Version>0.13.0</Version>
     <Description>Reusable Avalonia behaviors for .NET desktop applications.</Description>
-    <PackageReleaseNotes>Added TextBoxSubmitBehavior and TaggingTextBoxBehavior with submission events, commands, optional clearing, and configurable tag delimiters.</PackageReleaseNotes>
+    <PackageReleaseNotes>Added SelectOnFocusBehavior to select all text when a TextBox gains focus.</PackageReleaseNotes>
   </PropertyGroup>
 
   <ItemGroup>
