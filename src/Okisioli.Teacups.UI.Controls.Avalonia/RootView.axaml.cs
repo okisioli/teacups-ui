@@ -5,9 +5,8 @@ using Avalonia.VisualTree;
 namespace Okisioli.Teacups.UI.Controls.Avalonia;
 
 /// <summary>
-/// Hosts an application's main view with separate snackbar and toast layers above it.
+/// Hosts an application's main view, app-wide dialogs, and separate snackbar and toast layers.
 /// </summary>
-/// <remarks>Use <see cref="MainContent"/> for the application view or the drawer sheet that hosts its dialogs.</remarks>
 public partial class RootView : UserControl
 {
     /// <summary>Defines the application content property.</summary>
@@ -28,12 +27,18 @@ public partial class RootView : UserControl
         InitializeComponent();
     }
 
-    /// <summary>Gets or sets the application view beneath the popup layers.</summary>
+    /// <summary>Gets or sets the application view beneath the dialog and popup layers.</summary>
     public Control? MainContent
     {
         get => GetValue(MainContentProperty);
         set => SetValue(MainContentProperty, value);
     }
+
+    /// <summary>Gets the shell navigation page that hosts the app content and full-screen dialogs.</summary>
+    public NavigationPage DialogNavigationPage => AppNavigationPage;
+
+    /// <summary>Gets the shell drawer sheet that hosts centered app-wide dialogs.</summary>
+    public DrawerSheet DialogSheet => AppDialogSheet;
 
     /// <summary>Gets or sets the content of the interactive snackbar layer.</summary>
     public Control? SnackbarContent

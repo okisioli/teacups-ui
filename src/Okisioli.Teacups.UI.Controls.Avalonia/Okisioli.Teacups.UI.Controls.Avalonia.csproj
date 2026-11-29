@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Okisioli.Teacups.UI.Controls.Avalonia</PackageId>
-    <Version>0.22.0</Version>
+    <Version>0.23.0</Version>
     <Description>Reusable Avalonia control styles for Okisioli.Teacups applications.</Description>
-    <PackageReleaseNotes>Add RootView with snackbar and toast layers above application content and DrawerSheet dialogs.</PackageReleaseNotes>
+    <PackageReleaseNotes>RootView now includes a dialog drawer sheet and navigation host beneath its snackbar and toast layers.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 

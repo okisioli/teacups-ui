@@ -1,9 +1,16 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:controls="using:Okisioli.Teacups.UI.Controls.Avalonia"
              x:Class="Okisioli.Teacups.UI.Controls.Avalonia.RootView"
              x:Name="Root">
   <Grid ClipToBounds="True">
-    <ContentPresenter Content="{Binding MainContent, ElementName=Root}" />
+    <controls:DrawerSheet x:Name="AppDialogSheet">
+      <NavigationPage x:Name="AppNavigationPage">
+        <ContentPage NavigationPage.HasNavigationBar="False">
+          <ContentPresenter Content="{Binding MainContent, ElementName=Root}" />
+        </ContentPage>
+      </NavigationPage>
+    </controls:DrawerSheet>
     <ContentPresenter x:Name="SnackbarLayer"
                       Content="{Binding SnackbarContent, ElementName=Root}"
                       HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="24" />
