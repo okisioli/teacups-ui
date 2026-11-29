@@ -86,6 +86,15 @@
       <ScrollViewer>
         <StackPanel Margin="28" Spacing="24">
           <StackPanel Spacing="8">
+            <TextBlock FontWeight="SemiBold" Text="Select on focus" />
+            <TextBox AutomationProperties.Name="Select on focus example" Text="Click or tab into this text box">
+              <i:Interaction.Behaviors>
+                <behaviors:SelectOnFocusBehavior />
+              </i:Interaction.Behaviors>
+            </TextBox>
+          </StackPanel>
+
+          <StackPanel Spacing="8">
             <TextBlock FontWeight="SemiBold" Text="Long press" />
             <Button HorizontalAlignment="Left" Content="Press and hold me for half a second">
               <i:Interaction.Behaviors>

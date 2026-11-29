@@ -48,7 +48,7 @@
         <TextBlock x:Name="TextBoxSubmitResult" Margin="0,8,0,0" TextWrapping="Wrap" />
       </StackPanel>
 
-      <StackPanel>
+      <StackPanel Margin="0,0,0,24">
         <TextBlock Style="{StaticResource DemoHeading}" Text="Tagging text box" />
         <TextBlock Margin="0,0,0,8" Text="Type a tag and press comma or Enter." />
         <DockPanel>
@@ -62,6 +62,17 @@
           </TextBox>
         </DockPanel>
         <TextBlock x:Name="TagSubmitResult" Margin="0,8,0,0" TextWrapping="Wrap" />
+      </StackPanel>
+
+      <StackPanel>
+        <TextBlock Style="{StaticResource DemoHeading}" Text="Select on focus" />
+        <TextBox AutomationProperties.Name="Select on focus example"
+                 Padding="4"
+                 Text="Click or tab into this text box">
+          <i:Interaction.Behaviors>
+            <behaviors:SelectOnFocusBehavior />
+          </i:Interaction.Behaviors>
+        </TextBox>
       </StackPanel>
     </StackPanel>
   </ScrollViewer>
