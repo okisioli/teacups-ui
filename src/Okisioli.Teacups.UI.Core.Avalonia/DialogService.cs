@@ -27,30 +27,33 @@ namespace Okisioli.Teacups.UI.Core.Avalonia;
 public class DialogService(NavigationPage navigationPage, DrawerSheet dialogSheet, bool confirmOnBackNavigation) : IDialogService
 {
     /// <inheritdoc />
-    public Task<bool> ShowDialogAsync<TViewModel, TView>(TViewModel viewModel, bool fullScreen = false)
+    public async Task<bool> ShowDialogAsync<TViewModel, TView>(TViewModel viewModel, bool fullScreen = false)
+        where TViewModel : IDialogViewModel
         where TView : class, new()
     {
-        return ShowDialogAsync<TViewModel, TView>(_ => viewModel, fullScreen);
-    }
-
-    /// <inheritdoc />
-    public Task<bool> ShowDialogAsync<TViewModel, TView>(Func<IDialogCompletion, TViewModel> viewModelFactory, bool fullScreen = false)
-        where TView : class, new()
-    {
+        ArgumentNullException.ThrowIfNull(viewModel);
         if (!typeof(UserControl).IsAssignableFrom(typeof(TView)))
         {
             throw new ArgumentException("The dialog view type must derive from Avalonia.Controls.UserControl.", nameof(TView));
         }
 
-        var completion = new DialogCompletion();
-        var viewModel = viewModelFactory(completion);
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var view = (UserControl)(object)new TView();
-        view.DataContext = viewModel;
+        void OnCloseRequested(object? sender, DialogResultEventArgs args) => completion.TrySetResult(args.Result);
 
-        return fullScreen ? ShowPageAsync(view, completion) : ShowSheetAsync(view, completion);
+        viewModel.CloseRequested += OnCloseRequested;
+        try
+        {
+            view.DataContext = viewModel;
+            return fullScreen ? await ShowPageAsync(view, completion) : await ShowSheetAsync(view, completion);
+        }
+        finally
+        {
+            viewModel.CloseRequested -= OnCloseRequested;
+        }
     }
 
-    private async Task<bool> ShowSheetAsync(UserControl view, DialogCompletion completion)
+    private async Task<bool> ShowSheetAsync(UserControl view, TaskCompletionSource<bool> completion)
     {
         if (!dialogSheet.IsAttachedToVisualTree() || dialogSheet.SheetContent is not null || dialogSheet.IsExpanded)
         {
@@ -63,7 +66,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         {
             if (args.Property == DrawerSheet.IsExpandedProperty && !dialogSheet.IsExpanded)
             {
-                completion.Cancel();
+                completion.TrySetResult(false);
             }
         }
 
@@ -71,7 +74,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
 
         void OnSheetDetached(object? sender, VisualTreeAttachmentEventArgs args)
         {
-            completion.Cancel();
+            completion.TrySetResult(false);
             closed.TrySetResult();
         }
 
@@ -86,7 +89,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             dialogSheet.Fade = true;
             dialogSheet.SheetContent = view;
             dialogSheet.IsExpanded = true;
-            var result = await completion.Result;
+            var result = await completion.Task;
             dialogSheet.IsExpanded = false;
             await closed.Task;
             return result;
@@ -101,7 +104,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         }
     }
 
-    private async Task<bool> ShowPageAsync(UserControl view, DialogCompletion completion)
+    private async Task<bool> ShowPageAsync(UserControl view, TaskCompletionSource<bool> completion)
     {
         var page = new ContentPage
         {
@@ -118,14 +121,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
                 return;
             }
 
-            if (confirmOnBackNavigation)
-            {
-                completion.Confirm();
-            }
-            else
-            {
-                completion.Cancel();
-            }
+            completion.TrySetResult(confirmOnBackNavigation);
         }
 
         void OnKeyDown(object? sender, KeyEventArgs args)
@@ -136,7 +132,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             }
 
             args.Handled = true;
-            completion.Cancel();
+            completion.TrySetResult(false);
         }
 
         navigationPage.Popped += OnPopped;
@@ -151,7 +147,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             }
 
             page.Focus();
-            var result = await completion.Result;
+            var result = await completion.Task;
             await DismissAsync(page);
             return result;
         }

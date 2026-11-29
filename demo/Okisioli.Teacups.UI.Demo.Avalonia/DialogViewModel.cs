@@ -2,9 +2,11 @@ using Okisioli.Teacups.UI.Core;
 
 namespace Okisioli.Teacups.UI.Demo.Avalonia;
 
-public sealed class DialogViewModel(IDialogCompletion completion)
+public sealed class DialogViewModel : IDialogViewModel
 {
-    public void Confirm() => completion.Confirm();
+    public event EventHandler<DialogResultEventArgs>? CloseRequested;
 
-    public void Cancel() => completion.Cancel();
+    public void Confirm() => CloseRequested?.Invoke(this, new DialogResultEventArgs(true));
+
+    public void Cancel() => CloseRequested?.Invoke(this, new DialogResultEventArgs(false));
 }

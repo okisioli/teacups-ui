@@ -14,16 +14,10 @@ public sealed class DialogServiceTests
     [InlineData(false)]
     public Task ShowDialogAsync_CompletedFromView_ClosesWindowAndReturnsResult(bool confirm)
     {
-        return RunDialogTestAsync((_, completion) =>
+        return RunDialogTestAsync((_, viewModel) =>
         {
-            if (confirm)
-            {
-                completion.Confirm();
-            }
-            else
-            {
-                completion.Cancel();
-            }
+            viewModel.RequestClose(confirm);
+            viewModel.RequestClose(!confirm);
         }, confirm);
     }
 
@@ -34,12 +28,14 @@ public sealed class DialogServiceTests
     }
 
     [Fact]
-    public async Task ShowDialogAsync_InvalidViewType_RejectsViewBeforeCreatingViewModel()
+    public async Task ShowDialogAsync_InvalidViewType_RejectsViewWithoutSubscribing()
     {
         IDialogService service = new DialogService(Dispatcher.CurrentDispatcher);
+        var viewModel = new TestViewModel();
         var error = await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.ShowDialogAsync<string, object>(_ => throw new InvalidOperationException()));
+            service.ShowDialogAsync<TestViewModel, object>(viewModel));
         Assert.Equal("TView", error.ParamName);
+        Assert.False(viewModel.HasCloseSubscribers);
     }
 
     [Theory]
@@ -55,7 +51,7 @@ public sealed class DialogServiceTests
     }
 
     private static async Task RunDialogTestAsync(
-        Action<Window, IDialogCompletion> dismiss, bool expectedResult, bool fullScreen = false)
+        Action<Window, TestViewModel> dismiss, bool expectedResult, bool fullScreen = false)
     {
         var dispatcherReady = new TaskCompletionSource<Dispatcher>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -83,21 +79,19 @@ public sealed class DialogServiceTests
     }
 
     private static async Task CheckDialogAsync(
-        Dispatcher dispatcher, Action<Window, IDialogCompletion> dismiss, bool expectedResult, bool fullScreen)
+        Dispatcher dispatcher, Action<Window, TestViewModel> dismiss, bool expectedResult, bool fullScreen)
     {
-        var loaded = new TaskCompletionSource<Window>(TaskCreationOptions.RunContinuationsAsynchronously);
+        var model = new TestViewModel();
         var service = new DialogService(dispatcher);
-        TestViewModel? model = null;
-        var result = service.ShowDialogAsync<TestViewModel, TestView>(
-            completion => model = new TestViewModel(completion, loaded), fullScreen: fullScreen);
-        var first = await Task.WhenAny(loaded.Task, result).WaitAsync(Timeout);
+        var result = service.ShowDialogAsync<TestViewModel, TestView>(model, fullScreen: fullScreen);
+        var first = await Task.WhenAny(model.Loaded.Task, result).WaitAsync(Timeout);
         if (first == result)
         {
             await result;
             Assert.Fail("The dialog completed before its view loaded.");
         }
 
-        var window = await loaded.Task;
+        var window = await model.Loaded.Task;
         try
         {
             Assert.True(window.IsVisible);
@@ -105,10 +99,11 @@ public sealed class DialogServiceTests
             var closed = false;
             window.Closed += (_, _) => closed = true;
 
-            dismiss(window, Assert.IsType<TestViewModel>(model).Completion);
+            dismiss(window, model);
 
             Assert.Equal(expectedResult, await result.WaitAsync(Timeout));
             Assert.True(closed);
+            Assert.False(model.HasCloseSubscribers);
         }
         finally
         {
@@ -119,7 +114,16 @@ public sealed class DialogServiceTests
         }
     }
 
-    private sealed record TestViewModel(IDialogCompletion Completion, TaskCompletionSource<Window> Loaded);
+    private sealed class TestViewModel : IDialogViewModel
+    {
+        public event EventHandler<DialogResultEventArgs>? CloseRequested;
+
+        public TaskCompletionSource<Window> Loaded { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public bool HasCloseSubscribers => CloseRequested is not null;
+
+        public void RequestClose(bool result) => CloseRequested?.Invoke(this, new DialogResultEventArgs(result));
+    }
 
     private sealed class TestView : UserControl
     {

@@ -17,27 +17,20 @@ namespace Okisioli.Teacups.UI.Core.WPF;
 public class DialogService(Dispatcher dispatcher) : IDialogService
 {
     /// <inheritdoc />
-    public Task<bool> ShowDialogAsync<TViewModel, TView>(TViewModel viewModel, bool fullScreen = false)
+    public async Task<bool> ShowDialogAsync<TViewModel, TView>(TViewModel viewModel, bool fullScreen = false)
+        where TViewModel : IDialogViewModel
         where TView : class, new()
     {
-        return ShowDialogAsync<TViewModel, TView>(_ => viewModel, fullScreen);
-    }
-
-    /// <inheritdoc />
-    public async Task<bool> ShowDialogAsync<TViewModel, TView>(Func<IDialogCompletion, TViewModel> viewModelFactory, bool fullScreen = false)
-        where TView : class, new()
-    {
+        ArgumentNullException.ThrowIfNull(viewModel);
         if (!typeof(UserControl).IsAssignableFrom(typeof(TView)))
         {
             throw new ArgumentException("The dialog view type must derive from System.Windows.Controls.UserControl.", nameof(TView));
         }
 
-        var completion = new DialogCompletion();
+        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
         var operation = dispatcher.InvokeAsync(() =>
         {
-            var viewModel = viewModelFactory(completion);
             var view = (UserControl)(object)new TView();
-            view.DataContext = viewModel;
 
             var window = new DialogWindow
             {
@@ -57,8 +50,8 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
                 window.WindowState = WindowState.Maximized;
             }
 
-            window.Closed += (_, _) => completion.Cancel();
-            _ = completion.Result.ContinueWith(
+            window.Closed += (_, _) => completion.TrySetResult(false);
+            _ = completion.Task.ContinueWith(
                 _ => dispatcher.BeginInvoke(() =>
                 {
                     if (window.IsVisible)
@@ -68,10 +61,22 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
                 }),
                 TaskScheduler.Default);
 
-            window.ShowDialog();
+            void OnCloseRequested(object? sender, DialogResultEventArgs args) => completion.TrySetResult(args.Result);
+
+            viewModel.CloseRequested += OnCloseRequested;
+            try
+            {
+                view.DataContext = viewModel;
+                window.ShowDialog();
+            }
+            finally
+            {
+                viewModel.CloseRequested -= OnCloseRequested;
+                completion.TrySetResult(false);
+            }
         });
 
         await operation.Task;
-        return await completion.Result;
+        return await completion.Task;
     }
 }

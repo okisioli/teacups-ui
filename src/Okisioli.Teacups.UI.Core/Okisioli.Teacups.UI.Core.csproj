@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-      <Version>0.14.0</Version>
+      <Version>0.15.0</Version>
       <AssemblyName>Okisioli.Teacups.UI.Core</AssemblyName>
       <RootNamespace>Okisioli.Teacups.UI.Core</RootNamespace>
-      <PackageReleaseNotes>IDialogService is now non-generic. Specify the view model, view, and optional full-screen presentation on each ShowDialogAsync call.</PackageReleaseNotes>
+      <PackageReleaseNotes>Pass an IDialogViewModel directly to ShowDialogAsync and raise CloseRequested with DialogResultEventArgs to accept or cancel.</PackageReleaseNotes>
       <PackageDescription>
         Base library providing abstractions for every other UI-related component in the Okisioli.Teacups family.
         Contains interfaces to be implemented in a framework-specific way (WPF, Avalonia), abstracting away their specifics.
