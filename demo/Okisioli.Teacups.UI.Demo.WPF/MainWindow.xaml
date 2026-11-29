@@ -1,6 +1,7 @@
 <Window x:Class="Okisioli.Teacups.UI.Demo.WPF.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:Okisioli.Teacups.UI.Demo.WPF"
         Title="Teacups UI WPF demo"
         Width="760"
         Height="500"
@@ -20,6 +21,9 @@
                 Content="Show dialog" />
         <TextBlock x:Name="DialogResultText" Margin="0,16,0,0" Text="No dialog result yet." />
       </StackPanel>
+    </TabItem>
+    <TabItem Header="Behaviors">
+      <local:BehaviorsDemo />
     </TabItem>
   </TabControl>
 </Window>
