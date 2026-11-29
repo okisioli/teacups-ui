@@ -4,7 +4,7 @@ Reusable Avalonia control styles.
 
 ## Root view
 
-Use `RootView` as the app shell. Set `MainContent` to your app view or to a `DrawerSheet` that wraps the app's `NavigationPage` and hosts app-wide dialogs. The shell places separate snackbar and toast layers above `MainContent`.
+Use `RootView` as the app shell and set `MainContent` to your app view. The shell includes app-wide dialog hosts and places snackbar and toast layers above them.
 
 ```xml
 <controls:RootView xmlns="https://github.com/avaloniaui"

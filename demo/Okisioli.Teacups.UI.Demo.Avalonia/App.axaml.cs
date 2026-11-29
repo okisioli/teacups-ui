@@ -32,14 +32,11 @@ public partial class App : Application
 
     private static RootView CreateDemoView()
     {
-        var navigationPage = new NavigationPage();
-        var dialogSheet = new DrawerSheet { Content = navigationPage };
-        var dialogService = new DialogService<DialogViewModel, DialogView>(navigationPage, dialogSheet, confirmOnBackNavigation: false);
-        var root = new RootView { MainContent = dialogSheet };
+        var root = new RootView();
+        var dialogService = new DialogService<DialogViewModel, DialogView>(
+            root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
         var popupService = new PopupService(root);
-        var demoPage = new ContentPage { Content = new MainWindow(dialogService, popupService) };
-        NavigationPage.SetHasNavigationBar(demoPage, false);
-        navigationPage.Content = demoPage;
+        root.MainContent = new MainWindow(dialogService, popupService);
         return root;
     }
 }

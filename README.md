@@ -21,7 +21,16 @@ Stuff that I (and many of us) wrote many times over and over again. And even if 
 
 ## Usage
 
-Use [`RootView`](src/Okisioli.Teacups.UI.Controls.Avalonia/README.md#root-view) as the shell for a new Avalonia app. Put your app view in `MainContent`. To add app-wide dialogs, wrap the app's `NavigationPage` in a dedicated `DrawerSheet` and use that sheet as `MainContent`. Individual pages can still use their own drawers. `RootView` adds an interactive snackbar layer and a passive toast layer above the app and its dialogs. Pass the root to `PopupService` to show toasts and snackbars. See the [Avalonia demo startup](demo/Okisioli.Teacups.UI.Demo.Avalonia/App.axaml.cs) for the wiring.
+Use [`RootView`](src/Okisioli.Teacups.UI.Controls.Avalonia/README.md#root-view) as your Avalonia app shell. It supplies the dialog host beneath the snackbar and toast layers, and your app view can still use its own drawers.
+
+```csharp
+var root = new RootView { MainContent = appView };
+var dialogs = new DialogService<DialogViewModel, DialogView>(
+    root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
+var popups = new PopupService(root);
+```
+
+See the [Avalonia demo startup](demo/Okisioli.Teacups.UI.Demo.Avalonia/App.axaml.cs) for the complete setup.
 
 To build your own shell, layer the app content (or its dialog sheet), an interactive snackbar presenter, and a toast presenter with hit testing disabled in a `Grid`, in that order. A custom shell supplies its own popup wiring because `PopupService` takes a `RootView`.
 

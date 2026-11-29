@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Layout;
+using Avalonia.VisualTree;
 using Okisioli.Teacups.UI.Controls.Avalonia;
 using Xunit;
 
@@ -9,6 +10,50 @@ namespace Okisioli.Teacups.UI.Core.Avalonia.Tests;
 [Collection(nameof(AvaloniaUiTests))]
 public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ShowDialogAsync_RootViewHost_PresentsDialogAndRestoresAppContent(bool fullScreen)
+    {
+        return uiThread.RunAsync(async () =>
+        {
+            var appView = new DrawerSheet();
+            var root = new RootView { MainContent = appView };
+            root.DialogSheet.CloseTransition = null;
+            root.DialogNavigationPage.PageTransition = null;
+            var window = new Window { Content = root, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+                var appPage = root.DialogNavigationPage.CurrentPage;
+                Assert.NotNull(appPage);
+                Assert.True(appPage.IsVisualAncestorOf(appView));
+
+                var service = new DialogService<IDialogCompletion, UserControl>(
+                    root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false)
+                {
+                    FullScreen = fullScreen
+                };
+                var result = service.ShowDialogAsync(completion => completion);
+
+                Assert.Equal(!fullScreen, root.DialogSheet.IsExpanded);
+                var dialogContent = fullScreen
+                    ? Assert.IsType<ContentPage>(root.DialogNavigationPage.CurrentPage).Content
+                    : root.DialogSheet.SheetContent;
+                var dialogView = Assert.IsType<UserControl>(dialogContent);
+                Assert.IsAssignableFrom<IDialogCompletion>(dialogView.DataContext).Confirm();
+
+                Assert.True(await result.WaitAsync(AvaloniaUiThread.Timeout));
+                Assert.False(root.DialogSheet.IsExpanded);
+                Assert.Same(appPage, root.DialogNavigationPage.CurrentPage);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
