@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.VisualTree;
 using Okisioli.Teacups.UI.Controls.Avalonia;
@@ -20,14 +21,16 @@ namespace Okisioli.Teacups.UI.Core.Avalonia;
 /// <remarks>
 /// For the default centered presentation, wrap the navigation page in the dialog sheet at app startup.
 /// The centered dialog uses the sheet's built-in top slide with a fade-in.
-/// Dismissing the sheet returns false. Escape also cancels full-screen dialogs.
+/// Dismissing the sheet returns false. Modal dialogs stay open on outside presses,
+/// Back navigation, and Escape. Use the view model to request closure.
 /// Set <see cref="Button.IsDefault"/> on the view's confirmation button
 /// to enable Enter.
 /// </remarks>
 public class DialogService(NavigationPage navigationPage, DrawerSheet dialogSheet, bool confirmOnBackNavigation) : IDialogService
 {
     /// <inheritdoc />
-    public async Task<bool> ShowDialogAsync<TViewModel, TView>(TViewModel viewModel, bool fullScreen = false)
+    public async Task<bool> ShowDialogAsync<TViewModel, TView>(
+        TViewModel viewModel, bool fullScreen = false, bool? modal = null)
         where TViewModel : IDialogViewModel
         where TView : class, new()
     {
@@ -45,7 +48,10 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         try
         {
             view.DataContext = viewModel;
-            return fullScreen ? await ShowPageAsync(view, completion) : await ShowSheetAsync(view, completion);
+            var isModal = modal ?? false;
+            return fullScreen
+                ? await ShowPageAsync(view, completion, isModal)
+                : await ShowSheetAsync(view, completion, isModal);
         }
         finally
         {
@@ -53,7 +59,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         }
     }
 
-    private async Task<bool> ShowSheetAsync(UserControl view, TaskCompletionSource<bool> completion)
+    private async Task<bool> ShowSheetAsync(UserControl view, TaskCompletionSource<bool> completion, bool modal)
     {
         if (!dialogSheet.IsAttachedToVisualTree() || dialogSheet.SheetContent is not null || dialogSheet.IsExpanded)
         {
@@ -87,6 +93,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             dialogSheet.SheetVerticalAlignment = VerticalAlignment.Center;
             dialogSheet.Placement = Dock.Top;
             dialogSheet.Fade = true;
+            dialogSheet.IsModal = modal;
             dialogSheet.SheetContent = view;
             dialogSheet.IsExpanded = true;
             var result = await completion.Task;
@@ -104,7 +111,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         }
     }
 
-    private async Task<bool> ShowPageAsync(UserControl view, TaskCompletionSource<bool> completion)
+    private async Task<bool> ShowPageAsync(UserControl view, TaskCompletionSource<bool> completion, bool modal)
     {
         var page = new ContentPage
         {
@@ -124,6 +131,25 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             completion.TrySetResult(confirmOnBackNavigation);
         }
 
+        void OnSystemBack(object? sender, RoutedEventArgs args)
+        {
+            if (modal && navigationPage.CurrentPage == page)
+            {
+                args.Handled = true;
+            }
+        }
+
+        Task OnNavigating(NavigatingFromEventArgs args)
+        {
+            // Avalonia's edge swipe calls PopAsync. Allow popping once the view model has closed the dialog.
+            if (modal && !completion.Task.IsCompleted && args.NavigationType is NavigationType.Pop or NavigationType.PopToRoot)
+            {
+                args.Cancel = true;
+            }
+
+            return Task.CompletedTask;
+        }
+
         void OnKeyDown(object? sender, KeyEventArgs args)
         {
             if (args.Key != Key.Escape || navigationPage.CurrentPage != page)
@@ -132,11 +158,23 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             }
 
             args.Handled = true;
-            completion.TrySetResult(false);
+            if (!modal)
+            {
+                completion.TrySetResult(false);
+            }
         }
 
         navigationPage.Popped += OnPopped;
         page.KeyDown += OnKeyDown;
+        page.PageNavigationSystemBackButtonPressed += OnSystemBack;
+        page.Navigating += OnNavigating;
+
+        // A NavigationPage can be hosted without a PageNavigationHost forwarding system Back.
+        var host = modal ? TopLevel.GetTopLevel(navigationPage) : null;
+        if (host is not null)
+        {
+            host.BackRequested += OnSystemBack;
+        }
 
         try
         {
@@ -155,6 +193,12 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         {
             navigationPage.Popped -= OnPopped;
             page.KeyDown -= OnKeyDown;
+            page.PageNavigationSystemBackButtonPressed -= OnSystemBack;
+            page.Navigating -= OnNavigating;
+            if (host is not null)
+            {
+                host.BackRequested -= OnSystemBack;
+            }
         }
     }
 

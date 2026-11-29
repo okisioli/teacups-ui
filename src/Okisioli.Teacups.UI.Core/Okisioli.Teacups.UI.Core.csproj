@@ -1,10 +1,10 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-      <Version>0.15.0</Version>
+      <Version>0.16.0</Version>
       <AssemblyName>Okisioli.Teacups.UI.Core</AssemblyName>
       <RootNamespace>Okisioli.Teacups.UI.Core</RootNamespace>
-      <PackageReleaseNotes>Pass an IDialogViewModel directly to ShowDialogAsync and raise CloseRequested with DialogResultEventArgs to accept or cancel.</PackageReleaseNotes>
+      <PackageReleaseNotes>Add a per-call modal option to ShowDialogAsync with platform-specific defaults.</PackageReleaseNotes>
       <PackageDescription>
         Base library providing abstractions for every other UI-related component in the Okisioli.Teacups family.
         Contains interfaces to be implemented in a framework-specific way (WPF, Avalonia), abstracting away their specifics.

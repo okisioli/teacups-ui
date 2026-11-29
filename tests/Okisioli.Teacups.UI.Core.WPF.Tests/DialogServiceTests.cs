@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Interop;
 using System.Windows.Threading;
 using Xunit;
 
@@ -10,15 +11,19 @@ public sealed class DialogServiceTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public Task ShowDialogAsync_CompletedFromView_ClosesWindowAndReturnsResult(bool confirm)
+    [InlineData(true, null, true)]
+    [InlineData(false, null, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, false, false)]
+    public Task ShowDialogAsync_CompletedFromView_ClosesWindowAndReturnsResult(
+        bool confirm, bool? modal, bool expectedModal)
     {
         return RunDialogTestAsync((_, viewModel) =>
         {
+            Assert.Equal(expectedModal, ComponentDispatcher.IsThreadModal);
             viewModel.RequestClose(confirm);
             viewModel.RequestClose(!confirm);
-        }, confirm);
+        }, confirm, modal: modal);
     }
 
     [Fact]
@@ -51,7 +56,7 @@ public sealed class DialogServiceTests
     }
 
     private static async Task RunDialogTestAsync(
-        Action<Window, TestViewModel> dismiss, bool expectedResult, bool fullScreen = false)
+        Action<Window, TestViewModel> dismiss, bool expectedResult, bool fullScreen = false, bool? modal = null)
     {
         var dispatcherReady = new TaskCompletionSource<Dispatcher>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -69,7 +74,7 @@ public sealed class DialogServiceTests
         var dispatcher = await dispatcherReady.Task.WaitAsync(Timeout);
         try
         {
-            var test = dispatcher.InvokeAsync(() => CheckDialogAsync(dispatcher, dismiss, expectedResult, fullScreen));
+            var test = dispatcher.InvokeAsync(() => CheckDialogAsync(dispatcher, dismiss, expectedResult, fullScreen, modal));
             await test.Task.Unwrap().WaitAsync(Timeout + Timeout);
         }
         finally
@@ -79,11 +84,11 @@ public sealed class DialogServiceTests
     }
 
     private static async Task CheckDialogAsync(
-        Dispatcher dispatcher, Action<Window, TestViewModel> dismiss, bool expectedResult, bool fullScreen)
+        Dispatcher dispatcher, Action<Window, TestViewModel> dismiss, bool expectedResult, bool fullScreen, bool? modal)
     {
         var model = new TestViewModel();
-        var service = new DialogService(dispatcher);
-        var result = service.ShowDialogAsync<TestViewModel, TestView>(model, fullScreen: fullScreen);
+        IDialogService service = new DialogService(dispatcher);
+        var result = service.ShowDialogAsync<TestViewModel, TestView>(model, fullScreen: fullScreen, modal: modal);
         var first = await Task.WhenAny(model.Loaded.Task, result).WaitAsync(Timeout);
         if (first == result)
         {

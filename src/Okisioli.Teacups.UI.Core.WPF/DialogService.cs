@@ -6,7 +6,7 @@ using Okisioli.Teacups.UI.Core;
 namespace Okisioli.Teacups.UI.Core.WPF;
 
 /// <summary>
-/// Shows WPF user controls in a library-owned modal dialog window.
+/// Shows WPF user controls in a library-owned dialog window.
 /// </summary>
 /// <param name="dispatcher">The dispatcher for the WPF UI thread.</param>
 /// <remarks>
@@ -17,7 +17,8 @@ namespace Okisioli.Teacups.UI.Core.WPF;
 public class DialogService(Dispatcher dispatcher) : IDialogService
 {
     /// <inheritdoc />
-    public async Task<bool> ShowDialogAsync<TViewModel, TView>(TViewModel viewModel, bool fullScreen = false)
+    public async Task<bool> ShowDialogAsync<TViewModel, TView>(
+        TViewModel viewModel, bool fullScreen = false, bool? modal = null)
         where TViewModel : IDialogViewModel
         where TView : class, new()
     {
@@ -27,9 +28,13 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
             throw new ArgumentException("The dialog view type must derive from System.Windows.Controls.UserControl.", nameof(TView));
         }
 
-        var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
-        var operation = dispatcher.InvokeAsync(() =>
+        var operation = dispatcher.InvokeAsync(ShowWindowAsync);
+        return await operation.Task.Unwrap();
+
+        async Task<bool> ShowWindowAsync()
         {
+            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var view = (UserControl)(object)new TView();
 
             var window = new DialogWindow
@@ -50,7 +55,11 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
                 window.WindowState = WindowState.Maximized;
             }
 
-            window.Closed += (_, _) => completion.TrySetResult(false);
+            window.Closed += (_, _) =>
+            {
+                completion.TrySetResult(false);
+                closed.TrySetResult();
+            };
             _ = completion.Task.ContinueWith(
                 _ => dispatcher.BeginInvoke(() =>
                 {
@@ -67,16 +76,23 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
             try
             {
                 view.DataContext = viewModel;
-                window.ShowDialog();
+                if (modal ?? true)
+                {
+                    window.ShowDialog();
+                }
+                else
+                {
+                    window.Show();
+                }
+
+                await closed.Task;
+                return await completion.Task;
             }
             finally
             {
                 viewModel.CloseRequested -= OnCloseRequested;
                 completion.TrySetResult(false);
             }
-        });
-
-        await operation.Task;
-        return await completion.Task;
+        }
     }
 }
