@@ -65,7 +65,6 @@ public partial class GamepadButton : UserControl
     private readonly TranslateTransform rightOffset;
     private readonly TranslateTransform thumbOffset;
     private readonly TranslateTransform trackOffset;
-    private readonly TranslateTransform pickerOffset;
     private readonly RotateTransform iconRotation;
     private IPointer? activePointer;
     private Point pressPosition;
@@ -90,7 +89,6 @@ public partial class GamepadButton : UserControl
         iconRotation = (RotateTransform)ThumbIcon.RenderTransform!;
         thumbOffset = (TranslateTransform)ThumbButton.RenderTransform!;
         trackOffset = (TranslateTransform)Track.RenderTransform!;
-        pickerOffset = (TranslateTransform)PickerSurface.RenderTransform!;
         TrackFill.Opacity = IdleWashOpacity;
         TrackFill.Background = CenterBrush;
         ThumbButton.Background = CenterBrush;
@@ -233,10 +231,6 @@ public partial class GamepadButton : UserControl
         e.PreventGestureRecognition();
         e.Handled = true;
         Point position = e.GetPosition(this);
-        if (Stopwatch.GetElapsedTime(pressTimestamp) >= RevealDuration)
-        {
-            pickerOffset.Y = Math.Min(0, position.Y - pressPosition.Y);
-        }
 
         // Keep cancellation reversible until release so returning to the bar resumes color selection.
         if (!IsUpwardCancellation(position))
@@ -275,13 +269,6 @@ public partial class GamepadButton : UserControl
         releaseAnimation = cancellation;
         try
         {
-            if (pickerOffset.Y != 0)
-            {
-                await AnimateValueAsync(PickerSurface, pickerOffset, TranslateTransform.YProperty, 0, RetractionDuration,
-                    new CubicEaseOut(), cancellation.Token);
-                pickerOffset.Y = 0;
-            }
-
             bool isQuickTap = selectionTimestamp == 0 && Stopwatch.GetElapsedTime(pressTimestamp) < QuickTapThreshold;
             if (!isQuickTap && selectionTimestamp != 0)
             {
@@ -478,7 +465,6 @@ public partial class GamepadButton : UserControl
         activePointer = null;
         pointer?.Capture(null);
         leftOffset.X = rightOffset.X = leftOffset.Y = rightOffset.Y = thumbOffset.X = trackOffset.X = 0;
-        pickerOffset.Y = 0;
         iconRotation.Angle = 0;
         LeftChoice.Opacity = RightChoice.Opacity = 0;
         TrackFill.Opacity = IdleWashOpacity;
