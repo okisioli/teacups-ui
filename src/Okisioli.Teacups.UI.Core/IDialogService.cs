@@ -1,10 +1,17 @@
 namespace Okisioli.Teacups.UI.Core;
 
 /// <summary>
-/// Provides a platform-specific way to show a dialog view for a view model.
+/// Shows built-in and custom dialogs using the platform's dialog host.
 /// </summary>
 public interface IDialogService
 {
+    /// <summary>Shows a centered dialog with a title, message, and optional single-line text input.</summary>
+    /// <param name="title">The title to display.</param>
+    /// <param name="message">The message to display.</param>
+    /// <param name="configure">Configures the buttons and input field. An OK button is used if no buttons are configured.</param>
+    /// <returns>The chosen button or dismissal, and the final text if the dialog contains an input field.</returns>
+    Task<DialogResult> ShowDialogAsync(string title, string message, Action<DialogBuilder>? configure = null);
+
     /// <summary>
     /// Shows the dialog for the specified view model.
     /// </summary>

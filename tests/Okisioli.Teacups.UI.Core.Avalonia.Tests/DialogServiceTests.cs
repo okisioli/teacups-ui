@@ -11,6 +11,72 @@ namespace Okisioli.Teacups.UI.Core.Avalonia.Tests;
 [Collection(nameof(AvaloniaUiTests))]
 public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
 {
+    [Theory]
+    [InlineData(DialogChoice.Positive, false, null)]
+    [InlineData(DialogChoice.Positive, true, "")]
+    [InlineData(DialogChoice.Negative, true, "Edited")]
+    [InlineData(DialogChoice.Neutral, true, "Edited")]
+    [InlineData(DialogChoice.Dismissed, true, "Edited")]
+    public Task ShowDialogAsync_BuiltInDialog_ReturnsChoiceAndFinalInput(
+        DialogChoice choice, bool withInput, string? finalText)
+    {
+        return uiThread.RunAsync(async () =>
+        {
+            var root = new RootView { MainContent = new UserControl() };
+            root.DialogSheet.CloseTransition = null;
+            var window = new Window { Content = root, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+                IDialogService service = new DialogService(
+                    root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
+                var result = withInput
+                    ? service.ShowDialogAsync("Rename", "Enter a name.", dialog => dialog
+                        .WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip"))
+                    : service.ShowDialogAsync("Rename", "Enter a name.");
+
+                var view = Assert.IsAssignableFrom<UserControl>(root.DialogSheet.SheetContent);
+                var controls = view.GetVisualDescendants().ToArray();
+                Assert.Contains(controls.OfType<TextBlock>(), text => text.Text == "Enter a name.");
+                if (withInput)
+                {
+                    var input = Assert.Single(controls.OfType<TextBox>());
+                    Assert.Equal("Original", input.Text);
+                    input.Text = finalText;
+                }
+                else
+                {
+                    Assert.Empty(controls.OfType<TextBox>());
+                }
+
+                if (choice == DialogChoice.Dismissed)
+                {
+                    window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
+                }
+                else
+                {
+                    var label = choice switch
+                    {
+                        DialogChoice.Negative => "Cancel",
+                        DialogChoice.Neutral => "Skip",
+                        _ => withInput ? "Rename" : "OK"
+                    };
+                    var button = Assert.Single(controls.OfType<Button>(), button =>
+                        button.Content is TextBlock text && text.Text == label);
+                    Assert.Equal(choice == DialogChoice.Positive, button.IsDefault);
+                    button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+
+                Assert.Equal(new DialogResult(choice, finalText), await result.WaitAsync(AvaloniaUiThread.Timeout));
+                Assert.Null(root.DialogSheet.SheetContent);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
     [Fact]
     public Task ShowDialogAsync_ReusedRootViewService_DefaultsToCenteredAfterFullScreen()
     {
