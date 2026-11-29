@@ -1,7 +1,7 @@
 namespace Okisioli.Teacups.UI.Core;
 
 /// <summary>
-/// Completes a dialog that is currently being shown by an <see cref="IDialogService{TViewModel,TView}"/>.
+/// Completes a dialog that is currently being shown by an <see cref="IDialogService"/>.
 /// </summary>
 public interface IDialogCompletion
 {

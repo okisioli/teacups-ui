@@ -6,8 +6,8 @@
         <Nullable>enable</Nullable>
         <UseWPF>true</UseWPF>
         <ImplicitUsings>enable</ImplicitUsings>
-        <Version>0.12.0</Version>
-        <PackageReleaseNotes>Allow dialog windows to open maximized when FullScreen is enabled.</PackageReleaseNotes>
+        <Version>0.13.0</Version>
+        <PackageReleaseNotes>Reuse one DialogService for multiple dialog types. Choose the view model, view, and optional maximized presentation per call.</PackageReleaseNotes>
         <AssemblyName>Okisioli.Teacups.UI.Core.WPF</AssemblyName>
         <RootNamespace>Okisioli.Teacups.UI.Core.WPF</RootNamespace>
         <PackageDescription>WPF implementation of the Okisioli.Teacups.UI abstractions.</PackageDescription>

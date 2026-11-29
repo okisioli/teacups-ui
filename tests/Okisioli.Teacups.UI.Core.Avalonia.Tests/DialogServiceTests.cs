@@ -10,10 +10,8 @@ namespace Okisioli.Teacups.UI.Core.Avalonia.Tests;
 [Collection(nameof(AvaloniaUiTests))]
 public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
 {
-    [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public Task ShowDialogAsync_RootViewHost_PresentsDialogAndRestoresAppContent(bool fullScreen)
+    [Fact]
+    public Task ShowDialogAsync_ReusedRootViewService_DefaultsToCenteredAfterFullScreen()
     {
         return uiThread.RunAsync(async () =>
         {
@@ -29,21 +27,25 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 Assert.NotNull(appPage);
                 Assert.True(appPage.IsVisualAncestorOf(appView));
 
-                var service = new DialogService<IDialogCompletion, UserControl>(
-                    root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false)
-                {
-                    FullScreen = fullScreen
-                };
-                var result = service.ShowDialogAsync(completion => completion);
+                IDialogService service = new DialogService(
+                    root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
+                var result = service.ShowDialogAsync<IDialogCompletion, UserControl>(
+                    completion => completion, fullScreen: true);
 
-                Assert.Equal(!fullScreen, root.DialogSheet.IsExpanded);
-                var dialogContent = fullScreen
-                    ? Assert.IsType<ContentPage>(root.DialogNavigationPage.CurrentPage).Content
-                    : root.DialogSheet.SheetContent;
-                var dialogView = Assert.IsType<UserControl>(dialogContent);
+                Assert.False(root.DialogSheet.IsExpanded);
+                var dialogPage = Assert.IsType<ContentPage>(root.DialogNavigationPage.CurrentPage);
+                Assert.NotSame(appPage, dialogPage);
+                var dialogView = Assert.IsType<UserControl>(dialogPage.Content);
                 Assert.IsAssignableFrom<IDialogCompletion>(dialogView.DataContext).Confirm();
 
                 Assert.True(await result.WaitAsync(AvaloniaUiThread.Timeout));
+                Assert.Same(appPage, root.DialogNavigationPage.CurrentPage);
+
+                var centeredResult = service.ShowDialogAsync<string, AlternateDialogView>("Second dialog");
+                Assert.True(root.DialogSheet.IsExpanded);
+                Assert.Equal("Second dialog", Assert.IsType<AlternateDialogView>(root.DialogSheet.SheetContent).DataContext);
+                window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
+                Assert.False(await centeredResult.WaitAsync(AvaloniaUiThread.Timeout));
                 Assert.False(root.DialogSheet.IsExpanded);
                 Assert.Same(appPage, root.DialogNavigationPage.CurrentPage);
             }
@@ -51,6 +53,18 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
             {
                 window.Close();
             }
+        });
+    }
+
+    [Fact]
+    public Task ShowDialogAsync_InvalidViewType_RejectsViewBeforeCreatingViewModel()
+    {
+        return uiThread.RunAsync(async () =>
+        {
+            IDialogService service = new DialogService(new NavigationPage(), new DrawerSheet(), confirmOnBackNavigation: false);
+            var error = await Assert.ThrowsAsync<ArgumentException>(async () =>
+                await service.ShowDialogAsync<string, object>(_ => throw new InvalidOperationException()));
+            Assert.Equal("TView", error.ParamName);
         });
     }
 
@@ -69,8 +83,8 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
             {
                 window.Show();
                 Assert.False(sheet.Fade);
-                var service = new DialogService<IDialogCompletion, UserControl>(navigation, sheet, confirmOnBackNavigation: true);
-                var result = service.ShowDialogAsync(completion => completion);
+                var service = new DialogService(navigation, sheet, confirmOnBackNavigation: true);
+                var result = service.ShowDialogAsync<IDialogCompletion, UserControl>(completion => completion);
 
                 Assert.True(sheet.IsExpanded);
                 Assert.Equal(HorizontalAlignment.Center, sheet.SheetHorizontalAlignment);
@@ -181,11 +195,8 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
             window.Show();
             await navigation.PushAsync(previousPage).WaitAsync(AvaloniaUiThread.Timeout);
 
-            var service = new DialogService<IDialogCompletion, UserControl>(navigation, sheet, confirmOnBackNavigation)
-            {
-                FullScreen = true
-            };
-            var result = service.ShowDialogAsync(completion => completion);
+            var service = new DialogService(navigation, sheet, confirmOnBackNavigation);
+            var result = service.ShowDialogAsync<IDialogCompletion, UserControl>(completion => completion, fullScreen: true);
 
             var page = Assert.IsType<ContentPage>(navigation.CurrentPage);
             Assert.False(sheet.IsExpanded);
@@ -203,5 +214,10 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
         {
             window.Close();
         }
+    }
+
+    private sealed class AlternateDialogView : UserControl
+    {
+        public AlternateDialogView() { }
     }
 }

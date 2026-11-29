@@ -8,38 +8,36 @@ namespace Okisioli.Teacups.UI.Core.WPF;
 /// <summary>
 /// Shows WPF user controls in a library-owned modal dialog window.
 /// </summary>
-/// <typeparam name="TViewModel">The type of the dialog view model.</typeparam>
-/// <typeparam name="TView">A <see cref="UserControl"/> with a public parameterless constructor.</typeparam>
 /// <param name="dispatcher">The dispatcher for the WPF UI thread.</param>
 /// <remarks>
 /// The dialog centers on the active application window on the supplied dispatcher, or on the screen
 /// when there is no such window. Closing the window or pressing Escape cancels the dialog.
 /// Set <see cref="Button.IsDefault"/> on the view's confirmation button to enable Enter.
 /// </remarks>
-public class DialogService<TViewModel, TView>(Dispatcher dispatcher) : IDialogService<TViewModel, TView>
-    where TView : UserControl, new()
+public class DialogService(Dispatcher dispatcher) : IDialogService
 {
     /// <inheritdoc />
-    public bool FullScreen { get; set; }
-
-    /// <inheritdoc />
-    public Task<bool> ShowDialogAsync(TViewModel viewModel)
+    public Task<bool> ShowDialogAsync<TViewModel, TView>(TViewModel viewModel, bool fullScreen = false)
+        where TView : class, new()
     {
-        return ShowDialogAsync(_ => viewModel);
+        return ShowDialogAsync<TViewModel, TView>(_ => viewModel, fullScreen);
     }
 
     /// <inheritdoc />
-    public async Task<bool> ShowDialogAsync(Func<IDialogCompletion, TViewModel> viewModelFactory)
+    public async Task<bool> ShowDialogAsync<TViewModel, TView>(Func<IDialogCompletion, TViewModel> viewModelFactory, bool fullScreen = false)
+        where TView : class, new()
     {
-        var fullScreen = FullScreen;
+        if (!typeof(UserControl).IsAssignableFrom(typeof(TView)))
+        {
+            throw new ArgumentException("The dialog view type must derive from System.Windows.Controls.UserControl.", nameof(TView));
+        }
+
         var completion = new DialogCompletion();
         var operation = dispatcher.InvokeAsync(() =>
         {
             var viewModel = viewModelFactory(completion);
-            var view = new TView
-            {
-                DataContext = viewModel
-            };
+            var view = (UserControl)(object)new TView();
+            view.DataContext = viewModel;
 
             var window = new DialogWindow
             {

@@ -8,7 +8,7 @@ namespace Okisioli.Teacups.UI.Demo.Avalonia;
 
 public partial class MainWindow : UserControl
 {
-    private readonly IDialogService<DialogViewModel, DialogView>? dialogService;
+    private readonly IDialogService? dialogService;
     private readonly IPopupService? popupService;
 
     public MainWindow()
@@ -16,7 +16,7 @@ public partial class MainWindow : UserControl
     {
     }
 
-    public MainWindow(IDialogService<DialogViewModel, DialogView>? dialogService, IPopupService? popupService)
+    public MainWindow(IDialogService? dialogService, IPopupService? popupService)
     {
         this.dialogService = dialogService;
         this.popupService = popupService;
@@ -79,8 +79,8 @@ public partial class MainWindow : UserControl
             return;
         }
 
-        dialogService.FullScreen = FullScreenDialog.IsChecked == true;
-        var accepted = await dialogService.ShowDialogAsync(completion => new DialogViewModel(completion));
+        var accepted = await dialogService.ShowDialogAsync<DialogViewModel, DialogView>(
+            completion => new DialogViewModel(completion), fullScreen: FullScreenDialog.IsChecked == true);
         DialogResult = accepted ? "Dialog accepted." : "Dialog cancelled.";
         DataContext = null;
         DataContext = this;

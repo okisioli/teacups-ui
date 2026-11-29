@@ -6,17 +6,18 @@ namespace Okisioli.Teacups.UI.Demo.WPF;
 
 public partial class MainWindow : Window
 {
-    private readonly IDialogService<DialogViewModel, DialogView> dialogService;
+    private readonly IDialogService dialogService;
 
     public MainWindow()
     {
         InitializeComponent();
-        dialogService = new DialogService<DialogViewModel, DialogView>(Dispatcher);
+        dialogService = new DialogService(Dispatcher);
     }
 
     private async void OnShowDialogClick(object sender, RoutedEventArgs args)
     {
-        var accepted = await dialogService.ShowDialogAsync(completion => new DialogViewModel(completion));
+        var accepted = await dialogService.ShowDialogAsync<DialogViewModel, DialogView>(
+            completion => new DialogViewModel(completion));
         DialogResultText.Text = accepted ? "Dialog accepted." : "Dialog cancelled.";
     }
 }
