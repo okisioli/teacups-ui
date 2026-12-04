@@ -74,6 +74,27 @@
           </i:Interaction.Behaviors>
         </TextBox>
       </StackPanel>
+      <StackPanel Margin="0,24,0,0">
+        <TextBlock Style="{StaticResource DemoHeading}" Text="Clear text on Escape" />
+        <DockPanel>
+          <CheckBox x:Name="SelectAllBeforeClearing" DockPanel.Dock="Right" Margin="16,0,0,0"
+                    VerticalAlignment="Center" IsChecked="True" Content="Select all first" />
+          <StackPanel>
+            <TextBox Text="Press Escape here" Padding="4" AutomationProperties.Name="Clear text box on Escape">
+              <i:Interaction.Behaviors>
+                <behaviors:ClearTextOnEscapeBehavior SelectAllFirst="{Binding IsChecked, ElementName=SelectAllBeforeClearing, Mode=OneWay}" />
+              </i:Interaction.Behaviors>
+            </TextBox>
+            <ComboBox Margin="0,8,0,0" IsEditable="True" IsTextSearchEnabled="True"
+                      ItemsSource="{Binding DemoItems}" AutomationProperties.Name="Clear autocomplete on Escape">
+              <i:Interaction.Behaviors>
+                <behaviors:ClearTextOnEscapeBehavior SelectAllFirst="{Binding IsChecked, ElementName=SelectAllBeforeClearing, Mode=OneWay}" />
+              </i:Interaction.Behaviors>
+            </ComboBox>
+          </StackPanel>
+        </DockPanel>
+      </StackPanel>
+
     </StackPanel>
   </ScrollViewer>
 </UserControl>
