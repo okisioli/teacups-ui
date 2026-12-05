@@ -95,6 +95,25 @@
           </StackPanel>
 
           <StackPanel Spacing="8">
+            <TextBlock FontWeight="SemiBold" Text="Clear text on Escape" />
+            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8">
+              <TextBox Text="Press Escape here" AutomationProperties.Name="Clear text box on Escape">
+                <i:Interaction.Behaviors>
+                  <behaviors:ClearTextOnEscapeBehavior SelectAllFirst="{Binding #SelectAllBeforeClearing.IsChecked}" />
+                </i:Interaction.Behaviors>
+              </TextBox>
+              <CheckBox x:Name="SelectAllBeforeClearing" Grid.Column="1" IsChecked="True" Content="Select all first" />
+              <AutoCompleteBox Grid.Row="1" ItemsSource="{Binding DemoItems}" PlaceholderText="Search demo items"
+                               AutomationProperties.Name="Clear autocomplete on Escape">
+                <i:Interaction.Behaviors>
+                  <behaviors:ClearTextOnEscapeBehavior SelectAllFirst="{Binding #SelectAllBeforeClearing.IsChecked}" />
+                </i:Interaction.Behaviors>
+              </AutoCompleteBox>
+            </Grid>
+          </StackPanel>
+
+
+          <StackPanel Spacing="8">
             <TextBlock FontWeight="SemiBold" Text="Long press" />
             <Button HorizontalAlignment="Left" Content="Press and hold me for half a second">
               <i:Interaction.Behaviors>
