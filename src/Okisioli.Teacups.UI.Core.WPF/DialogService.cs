@@ -17,6 +17,13 @@ namespace Okisioli.Teacups.UI.Core.WPF;
 public class DialogService(Dispatcher dispatcher) : IDialogService
 {
     /// <inheritdoc />
+    public Task<DialogResult> ShowDialogAsync(string title, string message, Action<DialogBuilder>? configure = null)
+    {
+        var dialog = new BuiltInDialog(title, message, configure);
+        return ShowWindowAsync(dialog, () => new BuiltInDialogView(dialog), false, null, dialog);
+    }
+
+    /// <inheritdoc />
     public async Task<bool> ShowDialogAsync<TViewModel, TView>(
         TViewModel viewModel, bool fullScreen = false, bool? modal = null)
         where TViewModel : IDialogViewModel
@@ -28,19 +35,31 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
             throw new ArgumentException("The dialog view type must derive from System.Windows.Controls.UserControl.", nameof(TView));
         }
 
-        var operation = dispatcher.InvokeAsync(ShowWindowAsync);
+        var result = await ShowWindowAsync(viewModel, () => (UserControl)(object)new TView(), fullScreen, modal);
+        return result.Choice == DialogChoice.Positive;
+    }
+
+    private async Task<DialogResult> ShowWindowAsync(
+        IDialogViewModel viewModel, Func<UserControl> createView, bool fullScreen, bool? modal,
+        BuiltInDialog? builtInDialog = null)
+    {
+        var operation = dispatcher.InvokeAsync(ShowOnDispatcherAsync);
         return await operation.Task.Unwrap();
 
-        async Task<bool> ShowWindowAsync()
+        async Task<DialogResult> ShowOnDispatcherAsync()
         {
-            var completion = new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var completion = new TaskCompletionSource<DialogResult>(TaskCreationOptions.RunContinuationsAsynchronously);
             var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var view = (UserControl)(object)new TView();
+            var view = createView();
 
             var window = new DialogWindow
             {
                 Content = view
             };
+            if (builtInDialog is not null)
+            {
+                window.Title = builtInDialog.Title;
+            }
 
             if (Application.Current is { } application && application.CheckAccess()
                 && application.Windows.OfType<Window>().FirstOrDefault(candidate => candidate.IsActive) is { } owner)
@@ -57,7 +76,7 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
 
             window.Closed += (_, _) =>
             {
-                completion.TrySetResult(false);
+                completion.TrySetResult(builtInDialog?.GetDismissedResult() ?? default);
                 closed.TrySetResult();
             };
             _ = completion.Task.ContinueWith(
@@ -70,7 +89,7 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
                 }),
                 TaskScheduler.Default);
 
-            void OnCloseRequested(object? sender, DialogResultEventArgs args) => completion.TrySetResult(args.Result);
+            void OnCloseRequested(object? sender, DialogResultEventArgs args) => completion.TrySetResult(args.Outcome);
 
             viewModel.CloseRequested += OnCloseRequested;
             try
@@ -91,7 +110,7 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
             finally
             {
                 viewModel.CloseRequested -= OnCloseRequested;
-                completion.TrySetResult(false);
+                completion.TrySetResult(default);
             }
         }
     }
