@@ -33,6 +33,11 @@ public partial class MainWindow : UserControl
 
     public IReadOnlyList<string> DemoItems { get; }
 
+    public IReadOnlyList<GamepadButtonSelectionMode> GamepadModes { get; } =
+        [GamepadButtonSelectionMode.FreeChoice, GamepadButtonSelectionMode.TwoChoice];
+    public IReadOnlyList<HorizontalAlignment> GamepadAlignments { get; } =
+        [HorizontalAlignment.Center, HorizontalAlignment.Left, HorizontalAlignment.Right];
+
     public IReadOnlyList<Dock> DrawerPlacements { get; } = [Dock.Bottom, Dock.Left, Dock.Top, Dock.Right];
     public IReadOnlyList<HorizontalAlignment> DrawerHorizontalAlignments { get; } =
         [HorizontalAlignment.Stretch, HorizontalAlignment.Left, HorizontalAlignment.Center, HorizontalAlignment.Right];
@@ -90,11 +95,13 @@ public partial class MainWindow : UserControl
 
     private void OnGamepadButtonConfirmed(object? sender, GamepadButtonConfirmedEventArgs args)
     {
+        GamepadResult.Text = $"Selected {args.Selection}.";
         popupService?.ShowToast($"Gamepad Button selected {args.Selection}.");
     }
 
     private void OnGamepadButtonCancelled(object? sender, EventArgs args)
     {
+        GamepadResult.Text = "Gesture cancelled.";
         popupService?.ShowToast("Gamepad Button gesture cancelled.");
     }
 
