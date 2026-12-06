@@ -10,6 +10,7 @@
         </ControlTemplate>
     </UserControl.Template>
     <UserControl.Resources>
+        <StreamGeometry x:Key="ChoiceGlyph">M9 0 H13 V9 H22 V13 H13 V22 H9 V13 H0 V9 H9 Z</StreamGeometry>
         <ControlTheme x:Key="ThumbButtonTheme" TargetType="Button">
             <Setter Property="Template">
                 <ControlTemplate>
@@ -53,6 +54,9 @@
                         Classes.picking="{Binding #GamepadRoot.IsGestureActive}" />
                 <Border x:Name="TrackOutline" CornerRadius="45.2" BorderThickness="1.5" IsVisible="False" />
             </Grid>
+            <Border x:Name="CenterChoiceBackdrop" Width="64" Height="64" CornerRadius="32"
+                    HorizontalAlignment="{Binding #GamepadRoot.HorizontalContentAlignment}" VerticalAlignment="Center"
+                    Background="{Binding #GamepadRoot.CenterBrush}" IsVisible="False" IsHitTestVisible="False" />
             <Button x:Name="LeftChoice" Width="64" Height="64"
                     Theme="{StaticResource ThumbButtonTheme}"
                     Background="{Binding #GamepadRoot.LeftBrush}" Opacity="0"
@@ -62,6 +66,8 @@
                 <Button.RenderTransform>
                     <TranslateTransform />
                 </Button.RenderTransform>
+                <Path x:Name="LeftChoiceIcon" Width="22" Height="22" Stretch="Uniform" IsVisible="False"
+                      Fill="{Binding #GamepadRoot.Foreground}" Data="{StaticResource ChoiceGlyph}" />
             </Button>
             <Button x:Name="RightChoice" Width="64" Height="64"
                     Theme="{StaticResource ThumbButtonTheme}"
@@ -72,6 +78,8 @@
                 <Button.RenderTransform>
                     <TranslateTransform />
                 </Button.RenderTransform>
+                <Path x:Name="RightChoiceIcon" Width="22" Height="22" Stretch="Uniform" IsVisible="False"
+                      Fill="{Binding #GamepadRoot.Foreground}" Data="{StaticResource ChoiceGlyph}" />
             </Button>
         </Grid>
         <Grid x:Name="ThumbLayer" Width="64" Height="64" ZIndex="1"
@@ -91,7 +99,7 @@
                 <Path x:Name="ThumbIcon" Width="22" Height="22" Stretch="Uniform"
                       RenderTransformOrigin="50%,50%"
                       Fill="{Binding #GamepadRoot.Foreground}"
-                      Data="M9 0 H13 V9 H22 V13 H13 V22 H9 V13 H0 V9 H9 Z">
+                      Data="{StaticResource ChoiceGlyph}">
                     <Path.RenderTransform>
                         <RotateTransform />
                     </Path.RenderTransform>

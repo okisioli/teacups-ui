@@ -52,7 +52,7 @@ public partial class GamepadButton : UserControl
     private static readonly TimeSpan PickerFadeOverlap = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan ChoiceFadeDuration = TimeSpan.FromMilliseconds(80);
     private static readonly TimeSpan SelectionFadeDuration = TimeSpan.FromMilliseconds(150);
-    private static readonly TimeSpan TrackColorFadeDuration = TimeSpan.FromMilliseconds(220);
+    private static readonly TimeSpan TrackColorFadeDuration = TimeSpan.FromMilliseconds(240);
     private static readonly TimeSpan SelectionSnapDuration = TimeSpan.FromMilliseconds(180);
     private static readonly TimeSpan IconRotationDuration =
         TimeSpan.FromMilliseconds(SelectionSnapDuration.TotalMilliseconds / IconRotationSpeedMultiplier);
@@ -84,7 +84,6 @@ public partial class GamepadButton : UserControl
     private IBrush? trackBrush;
     private double leftTarget;
     private double rightTarget;
-    private double selectionProgress;
     private long pressTimestamp;
     private long selectionTimestamp;
     private CancellationTokenSource? revealAnimation;
@@ -233,18 +232,19 @@ public partial class GamepadButton : UserControl
             return;
         }
 
-        thumb.Background = ChoiceBrush(IsGestureActive && !UsesCenteredThreeChoice ? LauncherChoice : selection);
+        thumb.Background = ChoiceBrush(IsGestureActive ? selection ?? LauncherChoice : null);
         UpdateTrackBrush();
     }
 
     private void UpdateDockPadding()
     {
-        ThumbLayer.Margin = LeftChoice.Margin = RightChoice.Margin = HorizontalContentAlignment switch
+        Thickness padding = HorizontalContentAlignment switch
         {
             HorizontalAlignment.Left => new Thickness(TrackPadding, 0, 0, 0),
             HorizontalAlignment.Right => new Thickness(0, 0, TrackPadding, 0),
             _ => default
         };
+        ThumbLayer.Margin = CenterChoiceBackdrop.Margin = LeftChoice.Margin = RightChoice.Margin = padding;
     }
 
     private async void OnPress(object? sender, PointerPressedEventArgs e)
@@ -292,8 +292,10 @@ public partial class GamepadButton : UserControl
         double last = Math.Max(0, rightTarget);
         Track.Width = Math.Min(Bounds.Width, last - first + Track.Height);
         TrackOutline.IsVisible = true;
-        LeftChoice.IsVisible = keyboard || LauncherChoice != GamepadButtonSelection.Left;
-        RightChoice.IsVisible = keyboard || LauncherChoice != GamepadButtonSelection.Right;
+        // Keep the choices in place underneath the moving thumb, including the anchored choice.
+        CenterChoiceBackdrop.IsVisible = IsDocked && !IsTwoChoice;
+        LeftChoice.IsVisible = RightChoice.IsVisible = true;
+        LeftChoiceIcon.IsVisible = RightChoiceIcon.IsVisible = IsTwoChoice;
         LeftChoice.Transitions = RightChoice.Transitions = [Transition(OpacityProperty, ChoiceFadeDuration)];
         LeftChoice.Opacity = RightChoice.Opacity = 1;
         UpdateTrackBrush();
@@ -387,7 +389,7 @@ public partial class GamepadButton : UserControl
         {
             bool isQuickTap = !keyboardPickerOpen && selectionTimestamp == 0
                 && Stopwatch.GetElapsedTime(pressTimestamp) < QuickTapThreshold;
-            if (UsesCenteredThreeChoice && selectionTimestamp != 0)
+            if (!keyboardPickerOpen && choice is not null && selectionTimestamp != 0)
             {
                 TimeSpan remainingSnap = SelectionSnapDuration - Stopwatch.GetElapsedTime(selectionTimestamp);
                 if (remainingSnap > TimeSpan.Zero)
@@ -558,9 +560,9 @@ public partial class GamepadButton : UserControl
         GamepadButtonSelection? nextSelection;
         if (UsesCenteredThreeChoice)
         {
-            selectionProgress = Math.Clamp((position.X - pressPosition.X) / SideTravel, -1, 1);
-            nextSelection = selectionProgress <= -SelectionThreshold ? GamepadButtonSelection.Left
-                : selectionProgress >= SelectionThreshold ? GamepadButtonSelection.Right
+            double progress = (position.X - pressPosition.X) / SideTravel;
+            nextSelection = progress <= -SelectionThreshold ? GamepadButtonSelection.Left
+                : progress >= SelectionThreshold ? GamepadButtonSelection.Right
                 : GamepadButtonSelection.Center;
         }
         else
@@ -571,32 +573,28 @@ public partial class GamepadButton : UserControl
                 // Keep the last preview while crossing the spacing between docked choices.
                 return null;
             }
-
-            selectionProgress = nextSelection switch
-            {
-                GamepadButtonSelection.Left => -1,
-                GamepadButtonSelection.Right => 1,
-                _ => 0
-            };
         }
 
         if (nextSelection != selection)
         {
             selection = nextSelection;
             selectionTimestamp = Stopwatch.GetTimestamp();
-            if (UsesCenteredThreeChoice)
+            double offset = selection switch
             {
-                double offset = selection switch
-                {
-                    GamepadButtonSelection.Left => leftTarget,
-                    GamepadButtonSelection.Right => rightTarget,
-                    _ => 0
-                };
-                thumbOffset.X = offset;
-                iconRotation.Angle = Math.Sign(offset) * SelectionRotationDegrees;
-                ThumbButton.Background = ChoiceBrush(selection);
+                GamepadButtonSelection.Left => leftTarget,
+                GamepadButtonSelection.Right => rightTarget,
+                _ => 0
+            };
+            thumbOffset.X = offset;
+            iconRotation.Angle = Math.Sign(offset) * SelectionRotationDegrees;
+            ThumbButton.Background = ChoiceBrush(selection ?? LauncherChoice);
+            if (IsTwoChoice && !IsDocked)
+            {
+                ThumbLayer.Opacity = selection.HasValue ? 1 : 0;
+                thumbScale.ScaleX = thumbScale.ScaleY = selection.HasValue ? 1 : 0.55;
             }
-            else
+
+            if (!UsesCenteredThreeChoice)
             {
                 LeftChoice.Opacity = selection == GamepadButtonSelection.Right ? UnselectedOpacity : 1;
                 RightChoice.Opacity = selection == GamepadButtonSelection.Left ? UnselectedOpacity : 1;
@@ -604,7 +602,8 @@ public partial class GamepadButton : UserControl
         }
 
         UpdateTrackBrush();
-        TrackFill.Opacity = BaseWashOpacity + ExtraWashOpacity * Math.Abs(selectionProgress);
+        TrackFill.Opacity = selection is GamepadButtonSelection.Left or GamepadButtonSelection.Right
+            ? BaseWashOpacity + ExtraWashOpacity : BaseWashOpacity;
         return nextSelection;
     }
 
@@ -632,28 +631,7 @@ public partial class GamepadButton : UserControl
         return !IsTwoChoice && Math.Abs(x) <= halfWidth ? GamepadButtonSelection.Center : null;
     }
 
-    private void UpdateTrackBrush()
-    {
-        if (!IsGestureActive || !UsesCenteredThreeChoice)
-        {
-            SetTrackBrush(IsGestureActive ? ChoiceBrush(selection) : CenterBrush);
-            return;
-        }
-
-        IBrush sideBrush = selectionProgress < 0 ? LeftBrush : RightBrush;
-        if (CenterBrush is ISolidColorBrush center && sideBrush is ISolidColorBrush side)
-        {
-            Color color = Blend(center.Color, side.Color, Math.Abs(selectionProgress));
-            if (trackBrush is not ImmutableSolidColorBrush current || current.Color != color || current.Opacity != 1)
-            {
-                SetTrackBrush(new ImmutableSolidColorBrush(color));
-            }
-        }
-        else
-        {
-            SetTrackBrush(ChoiceBrush(selection));
-        }
-    }
+    private void UpdateTrackBrush() => SetTrackBrush(IsGestureActive ? ChoiceBrush(selection) : CenterBrush);
 
     private void SetTrackBrush(IBrush brush)
     {
@@ -696,6 +674,7 @@ public partial class GamepadButton : UserControl
         LeftChoice.Focusable = RightChoice.Focusable = false;
         LeftChoice.IsHitTestVisible = RightChoice.IsHitTestVisible = false;
         LeftChoice.IsVisible = RightChoice.IsVisible = false;
+        CenterChoiceBackdrop.IsVisible = false;
         LeftChoice.Transitions = RightChoice.Transitions = null;
         LeftChoice.Opacity = RightChoice.Opacity = 0;
         TrackFill.Opacity = IdleWashOpacity;
@@ -705,7 +684,6 @@ public partial class GamepadButton : UserControl
         PickerChoices.Opacity = 1;
         ThumbButton.Background = CenterBrush;
         selection = GamepadButtonSelection.Center;
-        selectionProgress = 0;
         IsGestureActive = false;
     }
 
@@ -729,11 +707,6 @@ public partial class GamepadButton : UserControl
         GamepadButtonSelection.Right => RightBrush,
         _ => CenterBrush
     };
-
-    private static Color Blend(Color from, Color to, double amount) => Color.FromRgb(
-        (byte)Math.Round(from.R + (to.R - from.R) * amount),
-        (byte)Math.Round(from.G + (to.G - from.G) * amount),
-        (byte)Math.Round(from.B + (to.B - from.B) * amount));
 
     private static Transitions PositionTransitions(TimeSpan duration) =>
     [

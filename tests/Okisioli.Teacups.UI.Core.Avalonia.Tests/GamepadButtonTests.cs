@@ -7,6 +7,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Okisioli.Teacups.UI.Controls.Avalonia;
 using Xunit;
+using AvaloniaPath = Avalonia.Controls.Shapes.Path;
 
 namespace Okisioli.Teacups.UI.Core.Avalonia.Tests;
 
@@ -112,9 +113,11 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
 
                 if (alignment != HorizontalAlignment.Center)
                 {
-                    Button[] choices = [thumb, left, right];
-                    var positions = choices.Where(choice => choice.IsVisible)
-                        .Select(choice => choice.TranslatePoint(default, window)!.Value.X)
+                    Control[] choices = mode == GamepadButtonSelectionMode.TwoChoice
+                        ? [left, right]
+                        : [gamepad.FindControl<Border>("CenterChoiceBackdrop")!, left, right];
+                    Assert.All(choices, choice => Assert.True(choice.IsVisible));
+                    var positions = choices.Select(choice => choice.TranslatePoint(default, window)!.Value.X)
                         .OrderBy(x => x)
                         .ToArray();
                     Assert.Equal(mode == GamepadButtonSelectionMode.TwoChoice ? 2 : 3, positions.Length);
@@ -171,15 +174,23 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
     });
 
     [Theory]
-    [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Center, 36, 0)]
-    [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left, 80, 40)]
-    [InlineData(GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Right, -80, -120)]
-    public Task PointerMove_AcrossChoices_AnimatesTheOutline(
-        GamepadButtonSelectionMode mode, HorizontalAlignment alignment, double choiceOffset, double gapOffset)
+    [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Center, 36, 0, GamepadButtonSelection.Right)]
+    [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left, 80, 40, GamepadButtonSelection.Right)]
+    [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Right, -80, -40, GamepadButtonSelection.Left)]
+    [InlineData(GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Center, -80, 0, GamepadButtonSelection.Left)]
+    [InlineData(GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Left, 160, 120, GamepadButtonSelection.Right)]
+    [InlineData(GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Right, -80, -120, GamepadButtonSelection.Right)]
+    public Task PointerMove_AcrossChoices_AnimatesTheOutlineAndThumb(
+        GamepadButtonSelectionMode mode, HorizontalAlignment alignment, double choiceOffset, double gapOffset,
+        GamepadButtonSelection expected)
         => uiThread.RunAsync(async () =>
     {
         var gamepad = new GamepadButton { SelectionMode = mode, HorizontalContentAlignment = alignment };
         var thumb = gamepad.FindControl<Button>("ThumbButton")!;
+        var thumbLayer = Assert.IsType<Grid>(thumb.Parent);
+        var thumbMotion = Assert.IsType<TranslateTransform>(thumb.RenderTransform);
+        var thumbIcon = gamepad.FindControl<AvaloniaPath>("ThumbIcon")!;
+        var thumbRotation = Assert.IsType<RotateTransform>(thumbIcon.RenderTransform);
         var trackOutline = gamepad.FindControl<Border>("TrackOutline")!;
         var window = new Window { Content = gamepad, Width = 300, Height = 260, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
         var pointer = new Pointer(1, PointerType.Mouse, true);
@@ -200,7 +211,13 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             thumb.RaiseEvent(new PointerPressedEventArgs(thumb, pointer, window, start, 0, press, KeyModifiers.None));
             await Task.Delay(TimeSpan.FromMilliseconds(300));
             Color initial = OutlineColor();
-            Color right = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.RightBrush).Color;
+            var choiceBrush = expected == GamepadButtonSelection.Left ? gamepad.LeftBrush : gamepad.RightBrush;
+            Color target = Assert.IsAssignableFrom<ISolidColorBrush>(choiceBrush).Color;
+            if (mode == GamepadButtonSelectionMode.TwoChoice)
+            {
+                Assert.True(gamepad.FindControl<AvaloniaPath>("LeftChoiceIcon")!.IsVisible);
+                Assert.True(gamepad.FindControl<AvaloniaPath>("RightChoiceIcon")!.IsVisible);
+            }
             trackOutline.PropertyChanged += (_, e) =>
             {
                 if (e.Property == Border.BorderBrushProperty)
@@ -210,28 +227,31 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             };
 
             MoveTo(choiceOffset);
-            await Task.Delay(TimeSpan.FromMilliseconds(300));
-            Assert.Equal(right, OutlineColor());
-            Assert.Contains(samples, color => color != initial && color != right);
+            await Task.Delay(TimeSpan.FromMilliseconds(320));
+            Assert.Equal(target, OutlineColor());
+            Assert.Contains(samples, color => color != initial && color != target);
+            Assert.Equal(choiceOffset, thumbMotion.X, 1);
+            Assert.Equal(Math.Sign(choiceOffset), Math.Sign(thumbRotation.Angle));
+            Assert.Equal(1, thumbLayer.Opacity);
 
             samples.Clear();
             MoveTo(gapOffset);
             await Task.Delay(TimeSpan.FromMilliseconds(300));
-            if (mode == GamepadButtonSelectionMode.TwoChoice)
+            if (mode == GamepadButtonSelectionMode.TwoChoice || alignment == HorizontalAlignment.Center)
             {
                 Color neutral = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.CenterBrush).Color;
                 Assert.Equal(neutral, OutlineColor());
-                Assert.Contains(samples, color => color != right && color != neutral);
+                Assert.Contains(samples, color => color != target && color != neutral);
             }
             else
             {
-                Assert.Equal(right, OutlineColor());
+                Assert.Equal(target, OutlineColor());
                 Assert.Empty(samples);
                 Color left = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.LeftBrush).Color;
-                MoveTo(-160);
+                MoveTo(alignment == HorizontalAlignment.Left ? 80 : -160);
                 await Task.Delay(TimeSpan.FromMilliseconds(300));
                 Assert.Equal(left, OutlineColor());
-                Assert.Contains(samples, color => color != right && color != left);
+                Assert.Contains(samples, color => color != target && color != left);
             }
         }
         finally
