@@ -1,6 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Okisioli.Teacups.UI.Controls.Avalonia;
 using Okisioli.Teacups.UI.Core;
 using System.Windows.Input;
 
@@ -85,6 +86,16 @@ public partial class MainWindow : UserControl
         DialogResult = accepted ? "Dialog accepted." : "Dialog cancelled.";
         DataContext = null;
         DataContext = this;
+    }
+
+    private void OnGamepadButtonConfirmed(object? sender, GamepadButtonConfirmedEventArgs args)
+    {
+        popupService?.ShowToast($"Gamepad Button selected {args.Selection}.");
+    }
+
+    private void OnGamepadButtonCancelled(object? sender, EventArgs args)
+    {
+        popupService?.ShowToast("Gamepad Button gesture cancelled.");
     }
 
     private void OnShowToastClick(object? sender, RoutedEventArgs args)
