@@ -38,13 +38,10 @@
             </Style.Animations>
         </Style>
     </UserControl.Styles>
-    <Grid x:Name="PickerSurface">
+    <Grid>
         <Grid x:Name="PickerChoices">
             <Grid x:Name="Track" Width="90.4" Height="90.4"
                   HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
-                <Grid.RenderTransform>
-                    <TranslateTransform />
-                </Grid.RenderTransform>
                 <Border x:Name="TrackFill" CornerRadius="45.2"
                         Classes.picking="{Binding #GamepadRoot.IsGestureActive}" />
                 <Border x:Name="TrackOutline" CornerRadius="45.2" BorderThickness="1.5" IsVisible="False" />
