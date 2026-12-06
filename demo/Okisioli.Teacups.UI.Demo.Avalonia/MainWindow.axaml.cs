@@ -34,7 +34,7 @@ public partial class MainWindow : UserControl
     public IReadOnlyList<string> DemoItems { get; }
 
     public IReadOnlyList<GamepadButtonSelectionMode> GamepadModes { get; } =
-        [GamepadButtonSelectionMode.FreeChoice, GamepadButtonSelectionMode.TwoChoice];
+        [GamepadButtonSelectionMode.ThreeChoice, GamepadButtonSelectionMode.TwoChoice];
     public IReadOnlyList<HorizontalAlignment> GamepadAlignments { get; } =
         [HorizontalAlignment.Center, HorizontalAlignment.Left, HorizontalAlignment.Right];
 

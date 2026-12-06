@@ -4,7 +4,7 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 public enum GamepadButtonSelectionMode
 {
     /// <summary>Offers left, center, and right choices.</summary>
-    FreeChoice,
+    ThreeChoice,
 
     /// <summary>Offers left and right choices with no default selection.</summary>
     TwoChoice

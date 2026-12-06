@@ -33,22 +33,29 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
     [InlineData(0, 0, 0, false, null, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Center, 20)]
     [InlineData(36, 40, 0, true, null, GamepadButtonSelectionMode.TwoChoice)]
     [InlineData(80, 0, 0, true, null, GamepadButtonSelectionMode.TwoChoice)]
-    [InlineData(72, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left)]
-    [InlineData(144, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left)]
-    [InlineData(-144, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Right)]
-    [InlineData(-72, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Right)]
-    [InlineData(0, 0, 0, false, GamepadButtonSelection.Center, GamepadButtonSelectionMode.FreeChoice, HorizontalAlignment.Left)]
-    [InlineData(144, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.FreeChoice, HorizontalAlignment.Left)]
-    [InlineData(-144, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.FreeChoice, HorizontalAlignment.Right)]
+    [InlineData(0, 0, 0, false, GamepadButtonSelection.Left, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left, 20)]
+    [InlineData(80, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left)]
+    [InlineData(-80, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Right)]
+    [InlineData(0, 0, 0, false, GamepadButtonSelection.Right, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Right, -20)]
+    [InlineData(40, 0, 0, true, null, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left)]
+    [InlineData(0, 0, 0, false, GamepadButtonSelection.Center, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Left)]
+    [InlineData(80, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Left)]
+    [InlineData(160, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Left)]
+    [InlineData(-80, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Right)]
+    [InlineData(-160, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Right)]
     public Task PointerRelease_AtGestureDestination_ReportsOneOutcome(
         double x, double y, double verticalDetour, bool hold, GamepadButtonSelection? expected,
-        GamepadButtonSelectionMode mode = GamepadButtonSelectionMode.FreeChoice,
+        GamepadButtonSelectionMode mode = GamepadButtonSelectionMode.ThreeChoice,
         HorizontalAlignment alignment = HorizontalAlignment.Center, double pressOffset = 0) => uiThread.RunAsync(async () =>
     {
         var gamepad = new GamepadButton { SelectionMode = mode, HorizontalContentAlignment = alignment };
         var thumb = gamepad.FindControl<Button>("ThumbButton")!;
+        var left = gamepad.FindControl<Button>("LeftChoice")!;
+        var right = gamepad.FindControl<Button>("RightChoice")!;
+        var track = gamepad.FindControl<Grid>("Track")!;
         var pickerChoices = gamepad.FindControl<Grid>("PickerChoices")!;
         var thumbLayer = Assert.IsType<Grid>(thumb.Parent);
+        bool centeredPair = mode == GamepadButtonSelectionMode.TwoChoice && alignment == HorizontalAlignment.Center;
         bool pickerFaded = false;
         bool thumbLayerDimmed = false;
         var window = new Window { Content = gamepad, Width = 300, Height = 260, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
@@ -72,12 +79,13 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             var pointer = new Pointer(1, PointerType.Mouse, true);
             Point launcher = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, gamepad)!.Value;
             Assert.Equal(300, gamepad.Bounds.Width);
-            Assert.Equal(alignment switch
+            double launcherInset = track.Height / 2;
+            Assert.InRange(launcher.X - (alignment switch
             {
-                HorizontalAlignment.Left => thumb.Width / 2,
-                HorizontalAlignment.Right => gamepad.Bounds.Width - thumb.Width / 2,
+                HorizontalAlignment.Left => launcherInset,
+                HorizontalAlignment.Right => gamepad.Bounds.Width - launcherInset,
                 _ => gamepad.Bounds.Width / 2
-            }, launcher.X, 1);
+            }), -0.5, 0.5);
             Point idleCenter = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value;
             Point start = idleCenter + new Vector(pressOffset, 0);
             var press = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
@@ -92,10 +100,29 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
                 // Exercise collapse after the picker is visible.
                 await Task.Delay(TimeSpan.FromMilliseconds(250));
                 Assert.True(pickerChoices.Opacity > 0);
-                if (mode == GamepadButtonSelectionMode.TwoChoice)
+                if (centeredPair)
                 {
                     Assert.True(thumbLayer.Opacity < 1);
                     Assert.True(Assert.IsType<ScaleTransform>(thumbLayer.RenderTransform).ScaleX < 1);
+                }
+                else
+                {
+                    Assert.Equal(1, thumbLayer.Opacity);
+                }
+
+                if (alignment != HorizontalAlignment.Center)
+                {
+                    Button[] choices = [thumb, left, right];
+                    var positions = choices.Where(choice => choice.IsVisible)
+                        .Select(choice => choice.TranslatePoint(default, window)!.Value.X)
+                        .OrderBy(x => x)
+                        .ToArray();
+                    Assert.Equal(mode == GamepadButtonSelectionMode.TwoChoice ? 2 : 3, positions.Length);
+                    double trackStart = track.TranslatePoint(default, window)!.Value.X;
+                    double padding = launcherInset - thumb.Width / 2;
+                    Assert.InRange(positions[0] - trackStart, padding - 1, padding + 1);
+                    Assert.InRange(trackStart + track.Bounds.Width - (positions[^1] + thumb.Bounds.Width),
+                        padding - 1, padding + 1);
                 }
             }
             if (verticalDetour != 0)
@@ -130,12 +157,82 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             Assert.Null(pointer.Captured);
             Assert.Equal(1, reports);
             Assert.True(!hold || pickerFaded);
-            if (mode == GamepadButtonSelectionMode.FreeChoice)
+            if (!centeredPair)
             {
                 Assert.False(thumbLayerDimmed);
             }
             Assert.Equal(1, thumb.Opacity);
             Assert.Equal(idleCenter, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Theory]
+    [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Center, 36, 0)]
+    [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left, 80, 40)]
+    [InlineData(GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Right, -80, -120)]
+    public Task PointerMove_AcrossChoices_AnimatesTheOutline(
+        GamepadButtonSelectionMode mode, HorizontalAlignment alignment, double choiceOffset, double gapOffset)
+        => uiThread.RunAsync(async () =>
+    {
+        var gamepad = new GamepadButton { SelectionMode = mode, HorizontalContentAlignment = alignment };
+        var thumb = gamepad.FindControl<Button>("ThumbButton")!;
+        var trackOutline = gamepad.FindControl<Border>("TrackOutline")!;
+        var window = new Window { Content = gamepad, Width = 300, Height = 260, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+        var pointer = new Pointer(1, PointerType.Mouse, true);
+        var samples = new List<Color>();
+
+        Color OutlineColor() => Assert.IsAssignableFrom<ISolidColorBrush>(trackOutline.BorderBrush).Color;
+
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            Point start = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value;
+            var press = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
+            var move = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
+            void MoveTo(double offset) => gamepad.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent,
+                gamepad, pointer, window, start + new Vector(offset, 0), 1, move, KeyModifiers.None));
+
+            thumb.RaiseEvent(new PointerPressedEventArgs(thumb, pointer, window, start, 0, press, KeyModifiers.None));
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            Color initial = OutlineColor();
+            Color right = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.RightBrush).Color;
+            trackOutline.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Border.BorderBrushProperty)
+                {
+                    samples.Add(OutlineColor());
+                }
+            };
+
+            MoveTo(choiceOffset);
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            Assert.Equal(right, OutlineColor());
+            Assert.Contains(samples, color => color != initial && color != right);
+
+            samples.Clear();
+            MoveTo(gapOffset);
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            if (mode == GamepadButtonSelectionMode.TwoChoice)
+            {
+                Color neutral = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.CenterBrush).Color;
+                Assert.Equal(neutral, OutlineColor());
+                Assert.Contains(samples, color => color != right && color != neutral);
+            }
+            else
+            {
+                Assert.Equal(right, OutlineColor());
+                Assert.Empty(samples);
+                Color left = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.LeftBrush).Color;
+                MoveTo(-160);
+                await Task.Delay(TimeSpan.FromMilliseconds(300));
+                Assert.Equal(left, OutlineColor());
+                Assert.Contains(samples, color => color != right && color != left);
+            }
         }
         finally
         {
@@ -171,13 +268,16 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
     });
 
     [Theory]
-    [InlineData(Key.Left, GamepadButtonSelection.Left)]
-    [InlineData(Key.Right, GamepadButtonSelection.Right)]
-    [InlineData(Key.Escape, null)]
-    public Task KeyboardActivation_InTwoChoiceMode_OpensPickerForExplicitSelection(Key key, GamepadButtonSelection? expected)
+    [InlineData(Key.Left, GamepadButtonSelection.Left, HorizontalAlignment.Center)]
+    [InlineData(Key.Right, GamepadButtonSelection.Right, HorizontalAlignment.Center)]
+    [InlineData(Key.Escape, null, HorizontalAlignment.Center)]
+    [InlineData(Key.Left, GamepadButtonSelection.Left, HorizontalAlignment.Left)]
+    [InlineData(Key.Right, GamepadButtonSelection.Right, HorizontalAlignment.Right)]
+    public Task KeyboardActivation_InTwoChoiceMode_OpensPickerForExplicitSelection(
+        Key key, GamepadButtonSelection? expected, HorizontalAlignment alignment)
         => uiThread.RunAsync(async () =>
     {
-        var gamepad = new GamepadButton { SelectionMode = GamepadButtonSelectionMode.TwoChoice };
+        var gamepad = new GamepadButton { SelectionMode = GamepadButtonSelectionMode.TwoChoice, HorizontalContentAlignment = alignment };
         var thumb = gamepad.FindControl<Button>("ThumbButton")!;
         var leftChoice = gamepad.FindControl<Button>("LeftChoice")!;
         var rightChoice = gamepad.FindControl<Button>("RightChoice")!;

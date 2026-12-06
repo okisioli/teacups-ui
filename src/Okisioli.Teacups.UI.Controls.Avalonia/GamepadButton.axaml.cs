@@ -22,15 +22,16 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 /// Dragging up or down and releasing cancels the gesture. Moving back before releasing resumes selection.
 /// Set <see cref="ContentControl.HorizontalContentAlignment"/> to <c>Left</c> or <c>Right</c> to
 /// anchor the launcher at that edge and reveal the choices inward. The default is <c>Center</c>.
-/// In two-choice mode, releasing without reaching either choice cancels the gesture.
-/// Keyboard activation opens the picker so either choice can be focused and invoked.
+/// In centered two-choice mode, drag to either choice to confirm it. With left or right alignment,
+/// tap to confirm the choice at that edge or drag inward to confirm the other one.
+/// In two-choice mode, keyboard activation opens the picker for explicit selection.
 /// </remarks>
 public partial class GamepadButton : UserControl
 {
     // Gesture tuning: distances are device-independent pixels, threshold is a fraction of side travel.
     private const double SideTravel = 80;
     private const double SelectionThreshold = 0.35;
-    private const double ChoiceSpacing = 8;
+    private const double CenteredPairSpacing = 8;
     private const double ChoiceDragThreshold = 8;
     private const double UnselectedOpacity = 0.65;
     private const double SelectionRotationDegrees = 90;
@@ -49,9 +50,9 @@ public partial class GamepadButton : UserControl
     private static readonly TimeSpan PickerFadeDuration = TimeSpan.FromMilliseconds(120);
     // How much of the fade runs before retraction ends; clamped to the shorter duration.
     private static readonly TimeSpan PickerFadeOverlap = TimeSpan.FromMilliseconds(100);
-    private static readonly TimeSpan FollowDuration = TimeSpan.FromMilliseconds(60);
     private static readonly TimeSpan ChoiceFadeDuration = TimeSpan.FromMilliseconds(80);
     private static readonly TimeSpan SelectionFadeDuration = TimeSpan.FromMilliseconds(150);
+    private static readonly TimeSpan TrackColorFadeDuration = TimeSpan.FromMilliseconds(220);
     private static readonly TimeSpan SelectionSnapDuration = TimeSpan.FromMilliseconds(180);
     private static readonly TimeSpan IconRotationDuration =
         TimeSpan.FromMilliseconds(SelectionSnapDuration.TotalMilliseconds / IconRotationSpeedMultiplier);
@@ -67,12 +68,11 @@ public partial class GamepadButton : UserControl
 
     public static readonly StyledProperty<GamepadButtonSelectionMode> SelectionModeProperty =
         AvaloniaProperty.Register<GamepadButton, GamepadButtonSelectionMode>(nameof(SelectionMode),
-            GamepadButtonSelectionMode.FreeChoice);
+            GamepadButtonSelectionMode.ThreeChoice);
 
     public static readonly DirectProperty<GamepadButton, bool> IsGestureActiveProperty =
         AvaloniaProperty.RegisterDirect<GamepadButton, bool>(nameof(IsGestureActive), control => control.IsGestureActive);
 
-    private readonly SolidColorBrush wash = new();
     private readonly TranslateTransform leftOffset;
     private readonly TranslateTransform rightOffset;
     private readonly TranslateTransform thumbOffset;
@@ -81,6 +81,7 @@ public partial class GamepadButton : UserControl
     private IPointer? activePointer;
     private Point pressPosition;
     private GamepadButtonSelection? selection;
+    private IBrush? trackBrush;
     private double leftTarget;
     private double rightTarget;
     private double selectionProgress;
@@ -106,9 +107,9 @@ public partial class GamepadButton : UserControl
         thumbOffset = (TranslateTransform)ThumbButton.RenderTransform!;
         thumbScale = (ScaleTransform)ThumbLayer.RenderTransform!;
         TrackFill.Opacity = IdleWashOpacity;
-        TrackFill.Background = CenterBrush;
+        SetTrackBrush(CenterBrush);
+        UpdateDockPadding();
         ThumbButton.Background = CenterBrush;
-        wash.Transitions = [new ColorTransition { Property = SolidColorBrush.ColorProperty, Duration = FollowDuration }];
         ThumbButton.Transitions = [new BrushTransition { Property = Button.BackgroundProperty, Duration = SelectionFadeDuration }];
         ThumbLayer.Transitions = [Transition(OpacityProperty, RevealDuration)];
         thumbScale.Transitions =
@@ -129,7 +130,8 @@ public partial class GamepadButton : UserControl
             }
         ];
         Track.Transitions = [Transition(WidthProperty, RevealDuration)];
-        TrackFill.Transitions = [Transition(OpacityProperty, RevealDuration)];
+        TrackFill.Transitions = [Transition(OpacityProperty, RevealDuration), TrackColorTransition(Border.BackgroundProperty)];
+        TrackOutline.Transitions = [TrackColorTransition(Border.BorderBrushProperty)];
 
         // Capture before Button handles the press, so touch and mouse share the same drag flow.
         ThumbButton.AddHandler(PointerPressedEvent, OnPress, RoutingStrategies.Tunnel);
@@ -161,7 +163,7 @@ public partial class GamepadButton : UserControl
         set => SetValue(RightBrushProperty, value);
     }
 
-    /// <summary>Gets or sets the available choices. Defaults to <see cref="GamepadButtonSelectionMode.FreeChoice"/>.</summary>
+    /// <summary>Gets or sets the available choices. Defaults to <see cref="GamepadButtonSelectionMode.ThreeChoice"/>.</summary>
     public GamepadButtonSelectionMode SelectionMode
     {
         get => GetValue(SelectionModeProperty);
@@ -183,13 +185,24 @@ public partial class GamepadButton : UserControl
 
     private bool IsTwoChoice => SelectionMode == GamepadButtonSelectionMode.TwoChoice;
 
-    private bool UsesCenteredFreeChoice => !IsTwoChoice
-        && HorizontalContentAlignment is not (HorizontalAlignment.Left or HorizontalAlignment.Right);
+    private bool IsDocked => HorizontalContentAlignment is HorizontalAlignment.Left or HorizontalAlignment.Right;
+
+    private bool UsesCenteredThreeChoice => !IsTwoChoice && !IsDocked;
+
+    private double TrackPadding => (Track.Height - ThumbButton.Width) / 2;
+
+    private GamepadButtonSelection? LauncherChoice => (IsTwoChoice, HorizontalContentAlignment) switch
+    {
+        (false, _) => GamepadButtonSelection.Center,
+        (true, HorizontalAlignment.Left) => GamepadButtonSelection.Left,
+        (true, HorizontalAlignment.Right) => GamepadButtonSelection.Right,
+        _ => null
+    };
 
     private double LauncherCenter => HorizontalContentAlignment switch
     {
-        HorizontalAlignment.Left => ThumbButton.Width / 2,
-        HorizontalAlignment.Right => Bounds.Width - ThumbButton.Width / 2,
+        HorizontalAlignment.Left => TrackPadding + ThumbButton.Width / 2,
+        HorizontalAlignment.Right => Bounds.Width - TrackPadding - ThumbButton.Width / 2,
         _ => Bounds.Width / 2
     };
 
@@ -199,6 +212,10 @@ public partial class GamepadButton : UserControl
         if (change.Property == SelectionModeProperty || change.Property == HorizontalContentAlignmentProperty)
         {
             CancelGesture();
+            if (change.Property == HorizontalContentAlignmentProperty && ThumbLayer is not null)
+            {
+                UpdateDockPadding();
+            }
         }
         else if (change.Property == IsKeyboardFocusWithinProperty && keyboardPickerOpen
                  && !IsKeyboardFocusWithin && releaseAnimation is null)
@@ -216,8 +233,18 @@ public partial class GamepadButton : UserControl
             return;
         }
 
-        thumb.Background = ChoiceBrush(selection);
+        thumb.Background = ChoiceBrush(IsGestureActive && !UsesCenteredThreeChoice ? LauncherChoice : selection);
         UpdateTrackBrush();
+    }
+
+    private void UpdateDockPadding()
+    {
+        ThumbLayer.Margin = LeftChoice.Margin = RightChoice.Margin = HorizontalContentAlignment switch
+        {
+            HorizontalAlignment.Left => new Thickness(TrackPadding, 0, 0, 0),
+            HorizontalAlignment.Right => new Thickness(0, 0, TrackPadding, 0),
+            _ => default
+        };
     }
 
     private async void OnPress(object? sender, PointerPressedEventArgs e)
@@ -247,14 +274,16 @@ public partial class GamepadButton : UserControl
         keyboardPickerOpen = keyboard;
         IsGestureActive = true;
         pressTimestamp = Stopwatch.GetTimestamp();
-        selection = IsTwoChoice ? null : GamepadButtonSelection.Center;
+        selection = keyboard ? null : LauncherChoice;
         selectionTimestamp = 0;
-        double step = ThumbButton.Width + ChoiceSpacing;
-        (leftTarget, rightTarget) = HorizontalContentAlignment switch
+        double halfCenteredPair = (ThumbButton.Width + CenteredPairSpacing) / 2;
+        (leftTarget, rightTarget) = (HorizontalContentAlignment, IsTwoChoice) switch
         {
-            HorizontalAlignment.Left => (step, 2 * step),
-            HorizontalAlignment.Right => (-2 * step, -step),
-            _ when IsTwoChoice => (-step / 2, step / 2),
+            (HorizontalAlignment.Left, true) => (0, SideTravel),
+            (HorizontalAlignment.Right, true) => (-SideTravel, 0),
+            (HorizontalAlignment.Left, false) => (SideTravel, 2 * SideTravel),
+            (HorizontalAlignment.Right, false) => (-2 * SideTravel, -SideTravel),
+            (_, true) => (-halfCenteredPair, halfCenteredPair),
             _ => (-SideTravel, SideTravel)
         };
         leftOffset.X = leftTarget;
@@ -263,14 +292,24 @@ public partial class GamepadButton : UserControl
         double last = Math.Max(0, rightTarget);
         Track.Width = Math.Min(Bounds.Width, last - first + Track.Height);
         TrackOutline.IsVisible = true;
-        LeftChoice.IsVisible = RightChoice.IsVisible = true;
+        LeftChoice.IsVisible = keyboard || LauncherChoice != GamepadButtonSelection.Left;
+        RightChoice.IsVisible = keyboard || LauncherChoice != GamepadButtonSelection.Right;
         LeftChoice.Transitions = RightChoice.Transitions = [Transition(OpacityProperty, ChoiceFadeDuration)];
         LeftChoice.Opacity = RightChoice.Opacity = 1;
         UpdateTrackBrush();
         TrackFill.Opacity = BaseWashOpacity;
-        if (IsTwoChoice)
+        if (IsTwoChoice && IsDocked)
+        {
+            ThumbButton.Background = ChoiceBrush(LauncherChoice);
+        }
+
+        if (IsTwoChoice && (keyboard || !IsDocked))
         {
             ThumbLayer.Opacity = 0;
+        }
+
+        if (IsTwoChoice && !IsDocked)
+        {
             thumbScale.ScaleX = thumbScale.ScaleY = 0.55;
         }
 
@@ -314,7 +353,7 @@ public partial class GamepadButton : UserControl
         e.Handled = true;
         Point position = e.GetPosition(this);
 
-        if (UsesCenteredFreeChoice && IsVerticalCancellation(position))
+        if (!IsTwoChoice && IsVerticalCancellation(position))
         {
             return;
         }
@@ -332,13 +371,7 @@ public partial class GamepadButton : UserControl
         Point position = e.GetPosition(this);
         e.PreventGestureRecognition();
         e.Handled = true;
-        bool cancelled = IsVerticalCancellation(position);
-        if (!cancelled)
-        {
-            UpdateSelection(position);
-        }
-
-        GamepadButtonSelection? confirmedSelection = cancelled ? null : selection;
+        GamepadButtonSelection? confirmedSelection = IsVerticalCancellation(position) ? null : UpdateSelection(position);
         IPointer pointer = activePointer;
         activePointer = null;
         pointer.Capture(null);
@@ -354,7 +387,7 @@ public partial class GamepadButton : UserControl
         {
             bool isQuickTap = !keyboardPickerOpen && selectionTimestamp == 0
                 && Stopwatch.GetElapsedTime(pressTimestamp) < QuickTapThreshold;
-            if (UsesCenteredFreeChoice && selectionTimestamp != 0)
+            if (UsesCenteredThreeChoice && selectionTimestamp != 0)
             {
                 TimeSpan remainingSnap = SelectionSnapDuration - Stopwatch.GetElapsedTime(selectionTimestamp);
                 if (remainingSnap > TimeSpan.Zero)
@@ -520,10 +553,10 @@ public partial class GamepadButton : UserControl
         }
     }
 
-    private void UpdateSelection(Point position)
+    private GamepadButtonSelection? UpdateSelection(Point position)
     {
         GamepadButtonSelection? nextSelection;
-        if (UsesCenteredFreeChoice)
+        if (UsesCenteredThreeChoice)
         {
             selectionProgress = Math.Clamp((position.X - pressPosition.X) / SideTravel, -1, 1);
             nextSelection = selectionProgress <= -SelectionThreshold ? GamepadButtonSelection.Left
@@ -533,6 +566,12 @@ public partial class GamepadButton : UserControl
         else
         {
             nextSelection = GetChoiceAt(position);
+            if (!IsTwoChoice && nextSelection is null)
+            {
+                // Keep the last preview while crossing the spacing between docked choices.
+                return null;
+            }
+
             selectionProgress = nextSelection switch
             {
                 GamepadButtonSelection.Left => -1,
@@ -545,7 +584,7 @@ public partial class GamepadButton : UserControl
         {
             selection = nextSelection;
             selectionTimestamp = Stopwatch.GetTimestamp();
-            if (UsesCenteredFreeChoice)
+            if (UsesCenteredThreeChoice)
             {
                 double offset = selection switch
                 {
@@ -566,6 +605,7 @@ public partial class GamepadButton : UserControl
 
         UpdateTrackBrush();
         TrackFill.Opacity = BaseWashOpacity + ExtraWashOpacity * Math.Abs(selectionProgress);
+        return nextSelection;
     }
 
     private GamepadButtonSelection? GetChoiceAt(Point position)
@@ -574,7 +614,7 @@ public partial class GamepadButton : UserControl
         double halfWidth = ThumbButton.Width / 2;
         if (Math.Abs(position.Y - Bounds.Height / 2) > ThumbButton.Height / 2
             || IsVerticalCancellation(position)
-            || (IsTwoChoice && Math.Abs(position.X - pressPosition.X) < ChoiceDragThreshold))
+            || (IsTwoChoice && !IsDocked && Math.Abs(position.X - pressPosition.X) < ChoiceDragThreshold))
         {
             return null;
         }
@@ -594,21 +634,33 @@ public partial class GamepadButton : UserControl
 
     private void UpdateTrackBrush()
     {
-        if (!IsGestureActive)
+        if (!IsGestureActive || !UsesCenteredThreeChoice)
         {
-            TrackFill.Background = CenterBrush;
+            SetTrackBrush(IsGestureActive ? ChoiceBrush(selection) : CenterBrush);
             return;
         }
 
         IBrush sideBrush = selectionProgress < 0 ? LeftBrush : RightBrush;
         if (CenterBrush is ISolidColorBrush center && sideBrush is ISolidColorBrush side)
         {
-            wash.Color = Blend(center.Color, side.Color, Math.Abs(selectionProgress));
-            TrackFill.Background = TrackOutline.BorderBrush = wash;
+            Color color = Blend(center.Color, side.Color, Math.Abs(selectionProgress));
+            if (trackBrush is not ImmutableSolidColorBrush current || current.Color != color || current.Opacity != 1)
+            {
+                SetTrackBrush(new ImmutableSolidColorBrush(color));
+            }
         }
         else
         {
-            TrackFill.Background = TrackOutline.BorderBrush = ChoiceBrush(selection);
+            SetTrackBrush(ChoiceBrush(selection));
+        }
+    }
+
+    private void SetTrackBrush(IBrush brush)
+    {
+        if (!ReferenceEquals(trackBrush, brush))
+        {
+            trackBrush = brush;
+            TrackFill.Background = TrackOutline.BorderBrush = brush;
         }
     }
 
@@ -647,7 +699,7 @@ public partial class GamepadButton : UserControl
         LeftChoice.Transitions = RightChoice.Transitions = null;
         LeftChoice.Opacity = RightChoice.Opacity = 0;
         TrackFill.Opacity = IdleWashOpacity;
-        TrackFill.Background = CenterBrush;
+        SetTrackBrush(CenterBrush);
         Track.Width = Track.Height;
         TrackOutline.IsVisible = false;
         PickerChoices.Opacity = 1;
@@ -688,6 +740,13 @@ public partial class GamepadButton : UserControl
         Transition(TranslateTransform.XProperty, duration),
         Transition(TranslateTransform.YProperty, duration)
     ];
+
+    private static BrushTransition TrackColorTransition(AvaloniaProperty property) => new()
+    {
+        Property = property,
+        Duration = TrackColorFadeDuration,
+        Easing = new SineEaseInOut()
+    };
 
     private static DoubleTransition Transition(AvaloniaProperty property, TimeSpan duration) => new()
     {

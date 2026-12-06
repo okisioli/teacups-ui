@@ -85,7 +85,7 @@
                 <ComboBox Grid.Row="1" Grid.Column="1" x:Name="GamepadAlignment" AutomationProperties.Name="Content alignment"
                           ItemsSource="{Binding GamepadAlignments}" SelectedIndex="0" HorizontalAlignment="Stretch" />
               </Grid>
-              <TextBlock TextWrapping="Wrap" Text="Press and drag to a choice. In free-choice mode, tap for Center." />
+              <TextBlock TextWrapping="Wrap" Text="Press and drag to a choice. Tap to select the launcher when it stays visible." />
               <TextBlock x:Name="GamepadResult" Text="No selection yet." TextWrapping="Wrap" />
             </StackPanel>
           </Grid>
