@@ -104,13 +104,11 @@ public partial class MainWindow : UserControl
     private void OnGamepadButtonConfirmed(object? sender, GamepadButtonConfirmedEventArgs args)
     {
         GamepadResult.Text = $"Selected {args.Selection}.";
-        popupService?.ShowToast($"Gamepad Button selected {args.Selection}.");
     }
 
     private void OnGamepadButtonCancelled(object? sender, EventArgs args)
     {
         GamepadResult.Text = "Gesture cancelled.";
-        popupService?.ShowToast("Gamepad Button gesture cancelled.");
     }
 
     private void OnShowToastClick(object? sender, RoutedEventArgs args)
