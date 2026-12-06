@@ -13,14 +13,17 @@ namespace Okisioli.Teacups.UI.Core.Avalonia.Tests;
 public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
 {
     [Theory]
-    [InlineData(0, 0, false, GamepadButtonSelection.Center)]
-    [InlineData(-60, 0, false, GamepadButtonSelection.Left)]
-    [InlineData(60, 0, false, GamepadButtonSelection.Right)]
-    [InlineData(0, -80, false, null)]
-    [InlineData(60, -80, false, null)]
-    [InlineData(60, 0, true, GamepadButtonSelection.Right)]
+    [InlineData(0, 0, false, false, GamepadButtonSelection.Center)]
+    [InlineData(-60, 0, false, false, GamepadButtonSelection.Left)]
+    [InlineData(60, 0, false, false, GamepadButtonSelection.Right)]
+    [InlineData(0, 0, true, false, GamepadButtonSelection.Center)]
+    [InlineData(-60, 0, true, false, GamepadButtonSelection.Left)]
+    [InlineData(60, 0, true, false, GamepadButtonSelection.Right)]
+    [InlineData(0, -80, true, false, null)]
+    [InlineData(60, -80, true, false, null)]
+    [InlineData(60, 0, true, true, GamepadButtonSelection.Right)]
     public Task PointerRelease_AtGestureDestination_ReportsOneOutcome(
-        double x, double y, bool moveUpBeforeRelease, GamepadButtonSelection? expected) => uiThread.RunAsync(async () =>
+        double x, double y, bool hold, bool moveUpBeforeRelease, GamepadButtonSelection? expected) => uiThread.RunAsync(async () =>
     {
         var gamepad = new GamepadButton();
         var thumb = gamepad.FindControl<Button>("ThumbButton")!;
@@ -55,10 +58,11 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
 
             var destination = start + new Vector(x, y);
             var move = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
-            if (y < 0 || moveUpBeforeRelease)
+            if (hold)
             {
-                // Exercise upward movement after the 220 ms picker reveal.
+                // Exercise collapse after the picker is visible.
                 await Task.Delay(TimeSpan.FromMilliseconds(250));
+                Assert.True(pickerChoices.Opacity > 0);
             }
             if (moveUpBeforeRelease)
             {
@@ -91,7 +95,7 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             Assert.False(gamepad.IsGestureActive);
             Assert.Null(pointer.Captured);
             Assert.Equal(1, reports);
-            Assert.True(pickerFaded);
+            Assert.True(!hold || pickerFaded);
             Assert.False(thumbLayerDimmed);
             Assert.Equal(1, thumb.Opacity);
             Assert.Equal(start, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value);
