@@ -71,7 +71,7 @@
           <Grid ColumnDefinitions="2*,3*" ColumnSpacing="16">
             <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center"
                      MaxHeight="88" StretchDirection="DownOnly">
-              <local:GamepadButton />
+              <local:GamepadButton Confirmed="OnGamepadButtonConfirmed" Cancelled="OnGamepadButtonCancelled" />
             </Viewbox>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
               <TextBlock Classes="showcase-heading" Text="Gamepad Button" />
