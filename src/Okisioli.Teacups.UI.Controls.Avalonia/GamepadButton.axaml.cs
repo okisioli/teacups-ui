@@ -295,7 +295,6 @@ public partial class GamepadButton : UserControl
         // Keep the choices in place underneath the moving thumb, including the anchored choice.
         CenterChoiceBackdrop.IsVisible = IsDocked && !IsTwoChoice;
         LeftChoice.IsVisible = RightChoice.IsVisible = true;
-        LeftChoiceIcon.IsVisible = RightChoiceIcon.IsVisible = IsTwoChoice;
         LeftChoice.Transitions = RightChoice.Transitions = [Transition(OpacityProperty, ChoiceFadeDuration)];
         LeftChoice.Opacity = RightChoice.Opacity = 1;
         UpdateTrackBrush();
@@ -320,6 +319,7 @@ public partial class GamepadButton : UserControl
         PickerChoices.Opacity = 0;
         if (keyboard)
         {
+            ThumbIcon.IsVisible = false;
             LeftChoice.Focusable = RightChoice.Focusable = true;
             LeftChoice.IsHitTestVisible = RightChoice.IsHitTestVisible = true;
             LeftChoice.Focus(NavigationMethod.Tab);
@@ -588,10 +588,15 @@ public partial class GamepadButton : UserControl
             thumbOffset.X = offset;
             iconRotation.Angle = Math.Sign(offset) * SelectionRotationDegrees;
             ThumbButton.Background = ChoiceBrush(selection ?? LauncherChoice);
-            if (IsTwoChoice && !IsDocked)
+            if (IsTwoChoice)
             {
-                ThumbLayer.Opacity = selection.HasValue ? 1 : 0;
-                thumbScale.ScaleX = thumbScale.ScaleY = selection.HasValue ? 1 : 0.55;
+                bool hasSelection = selection.HasValue;
+                ThumbIcon.IsVisible = hasSelection;
+                if (!IsDocked)
+                {
+                    ThumbLayer.Opacity = hasSelection ? 1 : 0;
+                    thumbScale.ScaleX = thumbScale.ScaleY = hasSelection ? 1 : 0.55;
+                }
             }
 
             if (!UsesCenteredThreeChoice)
@@ -674,6 +679,7 @@ public partial class GamepadButton : UserControl
         LeftChoice.Focusable = RightChoice.Focusable = false;
         LeftChoice.IsHitTestVisible = RightChoice.IsHitTestVisible = false;
         LeftChoice.IsVisible = RightChoice.IsVisible = false;
+        ThumbIcon.IsVisible = true;
         CenterChoiceBackdrop.IsVisible = false;
         LeftChoice.Transitions = RightChoice.Transitions = null;
         LeftChoice.Opacity = RightChoice.Opacity = 0;

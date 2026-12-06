@@ -213,11 +213,10 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             Color initial = OutlineColor();
             var choiceBrush = expected == GamepadButtonSelection.Left ? gamepad.LeftBrush : gamepad.RightBrush;
             Color target = Assert.IsAssignableFrom<ISolidColorBrush>(choiceBrush).Color;
-            if (mode == GamepadButtonSelectionMode.TwoChoice)
-            {
-                Assert.True(gamepad.FindControl<AvaloniaPath>("LeftChoiceIcon")!.IsVisible);
-                Assert.True(gamepad.FindControl<AvaloniaPath>("RightChoiceIcon")!.IsVisible);
-            }
+            var leftIcon = gamepad.FindControl<AvaloniaPath>("LeftChoiceIcon")!;
+            var rightIcon = gamepad.FindControl<AvaloniaPath>("RightChoiceIcon")!;
+            Assert.False(leftIcon.IsVisible);
+            Assert.False(rightIcon.IsVisible);
             trackOutline.PropertyChanged += (_, e) =>
             {
                 if (e.Property == Border.BorderBrushProperty)
@@ -233,10 +232,18 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             Assert.Equal(choiceOffset, thumbMotion.X, 1);
             Assert.Equal(Math.Sign(choiceOffset), Math.Sign(thumbRotation.Angle));
             Assert.Equal(1, thumbLayer.Opacity);
+            Assert.True(thumbIcon.IsVisible);
+            Assert.False(leftIcon.IsVisible);
+            Assert.False(rightIcon.IsVisible);
 
             samples.Clear();
             MoveTo(gapOffset);
             await Task.Delay(TimeSpan.FromMilliseconds(300));
+            if (mode == GamepadButtonSelectionMode.TwoChoice)
+            {
+                Assert.False(thumbIcon.IsVisible);
+            }
+
             if (mode == GamepadButtonSelectionMode.TwoChoice || alignment == HorizontalAlignment.Center)
             {
                 Color neutral = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.CenterBrush).Color;
@@ -301,6 +308,9 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
         var thumb = gamepad.FindControl<Button>("ThumbButton")!;
         var leftChoice = gamepad.FindControl<Button>("LeftChoice")!;
         var rightChoice = gamepad.FindControl<Button>("RightChoice")!;
+        var leftIcon = gamepad.FindControl<AvaloniaPath>("LeftChoiceIcon")!;
+        var rightIcon = gamepad.FindControl<AvaloniaPath>("RightChoiceIcon")!;
+        var thumbIcon = gamepad.FindControl<AvaloniaPath>("ThumbIcon")!;
         var window = new Window { Content = gamepad, Width = 300, Height = 260, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
         var outcome = new TaskCompletionSource<GamepadButtonSelection?>(TaskCreationOptions.RunContinuationsAsynchronously);
         gamepad.Confirmed += (_, e) => outcome.TrySetResult(e.Selection);
@@ -316,6 +326,9 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             Assert.True(gamepad.IsGestureActive);
             Assert.False(outcome.Task.IsCompleted);
             Assert.True(leftChoice.IsFocused);
+            Assert.True(leftIcon.IsVisible);
+            Assert.False(rightIcon.IsVisible);
+            Assert.False(thumbIcon.IsVisible);
             Assert.True(rightChoice.Focusable);
             Assert.Equal("Left choice", AutomationProperties.GetName(leftChoice));
             Assert.Equal("Right choice", AutomationProperties.GetName(rightChoice));
@@ -325,12 +338,15 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             {
                 var target = expected == GamepadButtonSelection.Left ? leftChoice : rightChoice;
                 Assert.True(target.IsFocused);
+                Assert.Equal(target == leftChoice, leftIcon.IsVisible);
+                Assert.Equal(target == rightChoice, rightIcon.IsVisible);
                 target.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
             }
 
             Assert.Equal(expected, await outcome.Task.WaitAsync(AvaloniaUiThread.Timeout));
             Assert.False(gamepad.IsGestureActive);
             Assert.True(thumb.IsFocused);
+            Assert.True(thumbIcon.IsVisible);
             Assert.False(leftChoice.IsVisible);
             Assert.False(rightChoice.IsVisible);
         }
