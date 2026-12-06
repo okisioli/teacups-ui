@@ -586,7 +586,8 @@ public partial class GamepadButton : UserControl
                 _ => 0
             };
             thumbOffset.X = offset;
-            iconRotation.Angle = Math.Sign(offset) * SelectionRotationDegrees;
+            double rotationSteps = IsTwoChoice ? Math.Sign(offset) : offset / SideTravel;
+            iconRotation.Angle = rotationSteps * SelectionRotationDegrees;
             ThumbButton.Background = ChoiceBrush(selection ?? LauncherChoice);
             if (IsTwoChoice)
             {

@@ -255,10 +255,31 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
                 Assert.Equal(target, OutlineColor());
                 Assert.Empty(samples);
                 Color left = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.LeftBrush).Color;
-                MoveTo(alignment == HorizontalAlignment.Left ? 80 : -160);
-                await Task.Delay(TimeSpan.FromMilliseconds(300));
+                var angles = new List<double>();
+                thumbRotation.PropertyChanged += (_, e) =>
+                {
+                    if (e.Property == RotateTransform.AngleProperty)
+                    {
+                        angles.Add(thumbRotation.Angle);
+                    }
+                };
+                double firstAngle = alignment == HorizontalAlignment.Left ? 180 : -90;
+                double nextAngle = alignment == HorizontalAlignment.Left ? 90 : -180;
+                Assert.Equal(firstAngle, thumbRotation.Angle, 1);
+
+                async Task AssertRotationAsync(double offset, double from, double to)
+                {
+                    angles.Clear();
+                    MoveTo(offset);
+                    await Task.Delay(TimeSpan.FromMilliseconds(650));
+                    Assert.Equal(to, thumbRotation.Angle, 1);
+                    Assert.Contains(angles, angle => angle > Math.Min(from, to) && angle < Math.Max(from, to));
+                }
+
+                await AssertRotationAsync(alignment == HorizontalAlignment.Left ? 80 : -160, firstAngle, nextAngle);
                 Assert.Equal(left, OutlineColor());
                 Assert.Contains(samples, color => color != target && color != left);
+                await AssertRotationAsync(choiceOffset, nextAngle, firstAngle);
             }
         }
         finally
