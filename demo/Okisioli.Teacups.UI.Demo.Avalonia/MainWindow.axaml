@@ -75,7 +75,7 @@
             </Viewbox>
             <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
               <TextBlock Classes="showcase-heading" Text="Gamepad Button" />
-              <TextBlock TextWrapping="Wrap" Text="Press for the center choice, or drag left or right and release." />
+              <TextBlock TextWrapping="Wrap" Text="Tap for the center choice, drag left or right to select a side, or drag up or down to cancel." />
             </StackPanel>
           </Grid>
         </ListBoxItem>
