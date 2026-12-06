@@ -64,7 +64,6 @@ public partial class GamepadButton : UserControl
     private readonly TranslateTransform leftOffset;
     private readonly TranslateTransform rightOffset;
     private readonly TranslateTransform thumbOffset;
-    private readonly TranslateTransform trackOffset;
     private readonly RotateTransform iconRotation;
     private IPointer? activePointer;
     private Point pressPosition;
@@ -88,7 +87,6 @@ public partial class GamepadButton : UserControl
         rightOffset = (TranslateTransform)RightChoice.RenderTransform!;
         iconRotation = (RotateTransform)ThumbIcon.RenderTransform!;
         thumbOffset = (TranslateTransform)ThumbButton.RenderTransform!;
-        trackOffset = (TranslateTransform)Track.RenderTransform!;
         TrackFill.Opacity = IdleWashOpacity;
         TrackFill.Background = CenterBrush;
         ThumbButton.Background = CenterBrush;
@@ -97,7 +95,6 @@ public partial class GamepadButton : UserControl
         leftOffset.Transitions = PositionTransitions(RevealDuration);
         rightOffset.Transitions = PositionTransitions(RevealDuration);
         thumbOffset.Transitions = PositionTransitions(SelectionSnapDuration);
-        trackOffset.Transitions = PositionTransitions(RevealDuration);
         iconRotation.Transitions =
         [
             new DoubleTransition
@@ -298,22 +295,25 @@ public partial class GamepadButton : UserControl
                 fadeDelay = retractionDuration - overlap;
             }
 
-            double destination = SelectionOffset(choice);
             LeftChoice.Transitions = [Transition(OpacityProperty, ChoiceFadeDuration)];
             RightChoice.Transitions = [Transition(OpacityProperty, ChoiceFadeDuration)];
             LeftChoice.Opacity = choice == GamepadButtonSelection.Left ? 1 : 0;
             RightChoice.Opacity = choice == GamepadButtonSelection.Right ? 1 : 0;
+            selection = GamepadButtonSelection.Center;
+            ThumbButton.Background = CenterBrush;
             // Keep the picker until both retraction and fade have actually finished.
             await Task.WhenAll(
-                AnimateValueAsync(LeftChoice, leftOffset, TranslateTransform.XProperty, destination, retractionDuration,
+                AnimateValueAsync(LeftChoice, leftOffset, TranslateTransform.XProperty, 0, retractionDuration,
                     new CubicEaseOut(), cancellation.Token),
-                AnimateValueAsync(RightChoice, rightOffset, TranslateTransform.XProperty, destination, retractionDuration,
+                AnimateValueAsync(RightChoice, rightOffset, TranslateTransform.XProperty, 0, retractionDuration,
                     new CubicEaseOut(), cancellation.Token),
-                AnimateValueAsync(Track, trackOffset, TranslateTransform.XProperty, destination, retractionDuration,
+                AnimateValueAsync(ThumbButton, thumbOffset, TranslateTransform.XProperty, 0, retractionDuration,
                     new CubicEaseOut(), cancellation.Token),
+                AnimateValueAsync(ThumbIcon, iconRotation, RotateTransform.AngleProperty, 0, retractionDuration,
+                    new SineEaseInOut(), cancellation.Token),
                 AnimateValueAsync(Track, Track, WidthProperty, Track.Height, retractionDuration,
                     new CubicEaseOut(), cancellation.Token),
-                AnimateValueAsync(PickerSurface, PickerSurface, OpacityProperty, 0, fadeDuration,
+                AnimateValueAsync(PickerChoices, PickerChoices, OpacityProperty, 0, fadeDuration,
                     new LinearEasing(), cancellation.Token, fadeDelay));
             cancellation.Token.ThrowIfCancellationRequested();
             releaseAnimation = null;
@@ -464,15 +464,15 @@ public partial class GamepadButton : UserControl
         IPointer? pointer = activePointer;
         activePointer = null;
         pointer?.Capture(null);
-        leftOffset.X = rightOffset.X = leftOffset.Y = rightOffset.Y = thumbOffset.X = trackOffset.X = 0;
+        leftOffset.X = rightOffset.X = leftOffset.Y = rightOffset.Y = thumbOffset.X = 0;
         iconRotation.Angle = 0;
+        LeftChoice.Transitions = RightChoice.Transitions = null;
         LeftChoice.Opacity = RightChoice.Opacity = 0;
         TrackFill.Opacity = IdleWashOpacity;
         TrackFill.Background = CenterBrush;
         Track.Width = Track.Height;
         TrackOutline.IsVisible = false;
         PickerChoices.Opacity = 1;
-        PickerSurface.Opacity = 1;
         ThumbButton.Background = CenterBrush;
         selection = GamepadButtonSelection.Center;
         selectionProgress = 0;

@@ -24,6 +24,10 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
     {
         var gamepad = new GamepadButton();
         var thumb = gamepad.FindControl<Button>("ThumbButton")!;
+        var pickerChoices = gamepad.FindControl<Grid>("PickerChoices")!;
+        var thumbLayer = Assert.IsType<Grid>(thumb.Parent);
+        bool pickerFaded = false;
+        bool thumbLayerDimmed = false;
         var window = new Window { Content = gamepad, Width = 300, Height = 260, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
         var outcome = new TaskCompletionSource<GamepadButtonSelection?>(TaskCreationOptions.RunContinuationsAsynchronously);
         int reports = 0;
@@ -65,6 +69,20 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             gamepad.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, gamepad, pointer,
                 window, destination, 2, move, KeyModifiers.None));
             Assert.Equal(start.Y, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value.Y);
+            pickerChoices.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Visual.OpacityProperty && pickerChoices.Opacity < 1)
+                {
+                    pickerFaded = true;
+                }
+            };
+            thumbLayer.PropertyChanged += (_, e) =>
+            {
+                if (e.Property == Visual.OpacityProperty && thumbLayer.Opacity < 1)
+                {
+                    thumbLayerDimmed = true;
+                }
+            };
             var release = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
             gamepad.RaiseEvent(new PointerReleasedEventArgs(gamepad, pointer, window, destination, 3, release,
                 KeyModifiers.None, MouseButton.Left));
@@ -73,6 +91,10 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             Assert.False(gamepad.IsGestureActive);
             Assert.Null(pointer.Captured);
             Assert.Equal(1, reports);
+            Assert.True(pickerFaded);
+            Assert.False(thumbLayerDimmed);
+            Assert.Equal(1, thumb.Opacity);
+            Assert.Equal(start, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value);
         }
         finally
         {
