@@ -18,7 +18,7 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 /// A three-choice button that confirms the center on activation or selects a side by horizontal drag.
 /// </summary>
 /// <remarks>
-/// Swiping up and releasing cancels the gesture. Moving back before releasing resumes selection.
+/// Dragging up or down and releasing cancels the gesture. Moving back before releasing resumes selection.
 /// </remarks>
 public partial class GamepadButton : UserControl
 {
@@ -28,7 +28,7 @@ public partial class GamepadButton : UserControl
     private const double SelectionRotationDegrees = 90;
     // Try 0.5 for half speed, 1.0 / 3 for one-third speed, or 0.25 for quarter speed.
     private const double IconRotationSpeedMultiplier = 1.0 / 3;
-    private const double UpwardCancelDistance = 72;
+    private const double VerticalCancelDistance = 72;
     private const double IdleWashOpacity = 0.08;
     private const double BaseWashOpacity = 0.14;
     private const double ExtraWashOpacity = 0.10;
@@ -233,7 +233,7 @@ public partial class GamepadButton : UserControl
         Point position = e.GetPosition(this);
 
         // Keep cancellation reversible until release so returning to the bar resumes color selection.
-        if (!IsUpwardCancellation(position))
+        if (!IsVerticalCancellation(position))
         {
             UpdateSelection(position.X - pressPosition.X);
         }
@@ -249,7 +249,7 @@ public partial class GamepadButton : UserControl
         Point position = e.GetPosition(this);
         e.PreventGestureRecognition();
         e.Handled = true;
-        bool cancelled = IsUpwardCancellation(position);
+        bool cancelled = IsVerticalCancellation(position);
         if (!cancelled)
         {
             UpdateSelection(position.X - pressPosition.X);
@@ -387,7 +387,7 @@ public partial class GamepadButton : UserControl
         }
     }
 
-    private bool IsUpwardCancellation(Point position) => pressPosition.Y - position.Y >= UpwardCancelDistance;
+    private bool IsVerticalCancellation(Point position) => Math.Abs(position.Y - pressPosition.Y) >= VerticalCancelDistance;
 
     private void OnKeyDown(object? sender, KeyEventArgs e)
     {
