@@ -2,8 +2,15 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              x:Class="Okisioli.Teacups.UI.Controls.Avalonia.GamepadButton"
              x:Name="GamepadRoot"
-             Width="250.4" Height="116.8">
+             MinWidth="250.4" Height="116.8">
+    <UserControl.Template>
+        <ControlTemplate>
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </ControlTemplate>
+    </UserControl.Template>
     <UserControl.Resources>
+        <StreamGeometry x:Key="ChoiceGlyph">M9 0 H13 V9 H22 V13 H13 V22 H9 V13 H0 V9 H9 Z</StreamGeometry>
         <ControlTheme x:Key="ThumbButtonTheme" TargetType="Button">
             <Setter Property="Template">
                 <ControlTemplate>
@@ -41,46 +48,63 @@
     <Grid>
         <Grid x:Name="PickerChoices">
             <Grid x:Name="Track" Width="90.4" Height="90.4"
-                  HorizontalAlignment="Center" VerticalAlignment="Center" IsHitTestVisible="False">
+                  HorizontalAlignment="{Binding #GamepadRoot.HorizontalContentAlignment}"
+                  VerticalAlignment="Center" IsHitTestVisible="False">
                 <Border x:Name="TrackFill" CornerRadius="45.2"
                         Classes.picking="{Binding #GamepadRoot.IsGestureActive}" />
                 <Border x:Name="TrackOutline" CornerRadius="45.2" BorderThickness="1.5" IsVisible="False" />
             </Grid>
-            <Border x:Name="LeftChoice" Width="64" Height="64" CornerRadius="32"
+            <Border x:Name="CenterChoiceBackdrop" Width="64" Height="64" CornerRadius="32"
+                    HorizontalAlignment="{Binding #GamepadRoot.HorizontalContentAlignment}" VerticalAlignment="Center"
+                    Background="{Binding #GamepadRoot.CenterBrush}" IsVisible="False" IsHitTestVisible="False" />
+            <Button x:Name="LeftChoice" Width="64" Height="64"
+                    Theme="{StaticResource ThumbButtonTheme}"
                     Background="{Binding #GamepadRoot.LeftBrush}" Opacity="0"
-                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                    IsHitTestVisible="False">
-                <Border.RenderTransform>
+                    HorizontalAlignment="{Binding #GamepadRoot.HorizontalContentAlignment}" VerticalAlignment="Center"
+                    IsVisible="False" IsHitTestVisible="False" Focusable="False"
+                    AutomationProperties.Name="Left choice" Click="OnChoiceClick">
+                <Button.RenderTransform>
                     <TranslateTransform />
-                </Border.RenderTransform>
-            </Border>
-            <Border x:Name="RightChoice" Width="64" Height="64" CornerRadius="32"
+                </Button.RenderTransform>
+                <Path x:Name="LeftChoiceIcon" Width="22" Height="22" Stretch="Uniform" IsVisible="False"
+                      Fill="{Binding #GamepadRoot.Foreground}" Data="{StaticResource ChoiceGlyph}" />
+            </Button>
+            <Button x:Name="RightChoice" Width="64" Height="64"
+                    Theme="{StaticResource ThumbButtonTheme}"
                     Background="{Binding #GamepadRoot.RightBrush}" Opacity="0"
-                    HorizontalAlignment="Center" VerticalAlignment="Center"
-                    IsHitTestVisible="False">
-                <Border.RenderTransform>
+                    HorizontalAlignment="{Binding #GamepadRoot.HorizontalContentAlignment}" VerticalAlignment="Center"
+                    IsVisible="False" IsHitTestVisible="False" Focusable="False"
+                    AutomationProperties.Name="Right choice" Click="OnChoiceClick">
+                <Button.RenderTransform>
                     <TranslateTransform />
-                </Border.RenderTransform>
-            </Border>
+                </Button.RenderTransform>
+                <Path x:Name="RightChoiceIcon" Width="22" Height="22" Stretch="Uniform" IsVisible="False"
+                      Fill="{Binding #GamepadRoot.Foreground}" Data="{StaticResource ChoiceGlyph}" />
+            </Button>
         </Grid>
-        <Button x:Name="ThumbButton" Width="64" Height="64"
-                HorizontalAlignment="Center" VerticalAlignment="Center"
-                HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
-                RenderTransformOrigin="50%,50%"
-                Theme="{StaticResource ThumbButtonTheme}"
-                AutomationProperties.Name="{Binding #GamepadRoot.(AutomationProperties.Name), TargetNullValue='Gamepad button'}"
-                Click="OnThumbClick">
-            <Button.RenderTransform>
-                <TranslateTransform />
-            </Button.RenderTransform>
-            <Path x:Name="ThumbIcon" Width="22" Height="22" Stretch="Uniform"
-                  RenderTransformOrigin="50%,50%"
-                  Fill="{Binding #GamepadRoot.Foreground}"
-                  Data="M9 0 H13 V9 H22 V13 H13 V22 H9 V13 H0 V9 H9 Z">
-                <Path.RenderTransform>
-                    <RotateTransform />
-                </Path.RenderTransform>
-            </Path>
-        </Button>
+        <Grid x:Name="ThumbLayer" Width="64" Height="64" ZIndex="1"
+              HorizontalAlignment="{Binding #GamepadRoot.HorizontalContentAlignment}" VerticalAlignment="Center"
+              RenderTransformOrigin="50%,50%">
+            <Grid.RenderTransform>
+                <ScaleTransform />
+            </Grid.RenderTransform>
+            <Button x:Name="ThumbButton" Width="64" Height="64"
+                    HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+                    Theme="{StaticResource ThumbButtonTheme}"
+                    AutomationProperties.Name="{Binding #GamepadRoot.(AutomationProperties.Name), TargetNullValue='Gamepad button'}"
+                    Click="OnThumbClick">
+                <Button.RenderTransform>
+                    <TranslateTransform />
+                </Button.RenderTransform>
+                <Path x:Name="ThumbIcon" Width="22" Height="22" Stretch="Uniform"
+                      RenderTransformOrigin="50%,50%"
+                      Fill="{Binding #GamepadRoot.Foreground}"
+                      Data="{StaticResource ChoiceGlyph}">
+                    <Path.RenderTransform>
+                        <RotateTransform />
+                    </Path.RenderTransform>
+                </Path>
+            </Button>
+        </Grid>
     </Grid>
 </UserControl>

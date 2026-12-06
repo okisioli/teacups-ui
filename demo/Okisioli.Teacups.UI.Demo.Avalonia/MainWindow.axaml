@@ -63,14 +63,27 @@
             </StackPanel>
           </Grid>
 
-          <Grid Classes="showcase" ColumnDefinitions="*,2*" AutomationProperties.Name="Gamepad Button">
-            <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center"
-                     MaxHeight="88" StretchDirection="DownOnly">
-              <local:GamepadButton Confirmed="OnGamepadButtonConfirmed" Cancelled="OnGamepadButtonCancelled" />
-            </Viewbox>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="4">
+          <Grid Classes="showcase" AutomationProperties.Name="Gamepad Button">
+            <StackPanel Spacing="8">
               <TextBlock Classes="showcase-heading" Text="Gamepad Button" />
-              <TextBlock TextWrapping="Wrap" Text="Tap for the center choice, drag left or right to select a side, or drag up or down to cancel." />
+              <WrapPanel ItemSpacing="12" LineSpacing="4">
+                <RadioButton x:Name="ThreeChoiceMode" Content="Three choices" GroupName="GamepadMode" IsChecked="True"
+                             IsCheckedChanged="OnGamepadModeChanged" />
+                <RadioButton x:Name="TwoChoiceMode" Content="Two choices" GroupName="GamepadMode"
+                             IsCheckedChanged="OnGamepadModeChanged" />
+              </WrapPanel>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <TextBlock Text="Alignment" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" x:Name="GamepadAlignment" AutomationProperties.Name="Content alignment"
+                          ItemsSource="{Binding GamepadAlignments}" SelectedIndex="0" HorizontalAlignment="Stretch" />
+              </Grid>
+              <Viewbox HorizontalAlignment="Center" MaxHeight="88" StretchDirection="DownOnly">
+                <local:GamepadButton x:Name="DemoGamepad"
+                                     HorizontalContentAlignment="{Binding #GamepadAlignment.SelectedItem}"
+                                     Confirmed="OnGamepadButtonConfirmed" Cancelled="OnGamepadButtonCancelled" />
+              </Viewbox>
+              <TextBlock TextWrapping="Wrap" Text="Press and drag to a choice. Tap to select the launcher when it stays visible." />
+              <TextBlock x:Name="GamepadResult" Text="No selection yet." TextWrapping="Wrap" />
             </StackPanel>
           </Grid>
         </ItemsControl>
