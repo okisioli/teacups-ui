@@ -13,17 +13,22 @@ namespace Okisioli.Teacups.UI.Core.Avalonia.Tests;
 public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
 {
     [Theory]
-    [InlineData(0, 0, false, false, GamepadButtonSelection.Center)]
-    [InlineData(-60, 0, false, false, GamepadButtonSelection.Left)]
-    [InlineData(60, 0, false, false, GamepadButtonSelection.Right)]
-    [InlineData(0, 0, true, false, GamepadButtonSelection.Center)]
-    [InlineData(-60, 0, true, false, GamepadButtonSelection.Left)]
-    [InlineData(60, 0, true, false, GamepadButtonSelection.Right)]
-    [InlineData(0, -80, true, false, null)]
-    [InlineData(60, -80, true, false, null)]
-    [InlineData(60, 0, true, true, GamepadButtonSelection.Right)]
+    [InlineData(0, 0, 0, false, GamepadButtonSelection.Center)]
+    [InlineData(-60, 0, 0, false, GamepadButtonSelection.Left)]
+    [InlineData(60, 0, 0, false, GamepadButtonSelection.Right)]
+    [InlineData(0, 0, 0, true, GamepadButtonSelection.Center)]
+    [InlineData(-60, 0, 0, true, GamepadButtonSelection.Left)]
+    [InlineData(60, 0, 0, true, GamepadButtonSelection.Right)]
+    [InlineData(0, -72, 0, true, null)]
+    [InlineData(0, 72, 0, true, null)]
+    [InlineData(60, -80, 0, true, null)]
+    [InlineData(60, 80, 0, true, null)]
+    [InlineData(60, -71, 0, true, GamepadButtonSelection.Right)]
+    [InlineData(60, 71, 0, true, GamepadButtonSelection.Right)]
+    [InlineData(60, 0, -80, true, GamepadButtonSelection.Right)]
+    [InlineData(60, 0, 80, true, GamepadButtonSelection.Right)]
     public Task PointerRelease_AtGestureDestination_ReportsOneOutcome(
-        double x, double y, bool hold, bool moveUpBeforeRelease, GamepadButtonSelection? expected) => uiThread.RunAsync(async () =>
+        double x, double y, double verticalDetour, bool hold, GamepadButtonSelection? expected) => uiThread.RunAsync(async () =>
     {
         var gamepad = new GamepadButton();
         var thumb = gamepad.FindControl<Button>("ThumbButton")!;
@@ -64,10 +69,10 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
                 await Task.Delay(TimeSpan.FromMilliseconds(250));
                 Assert.True(pickerChoices.Opacity > 0);
             }
-            if (moveUpBeforeRelease)
+            if (verticalDetour != 0)
             {
                 gamepad.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, gamepad, pointer,
-                    window, start + new Vector(0, -80), 1, move, KeyModifiers.None));
+                    window, start + new Vector(0, verticalDetour), 1, move, KeyModifiers.None));
                 Assert.Equal(start.Y, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value.Y);
             }
             gamepad.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, gamepad, pointer,
