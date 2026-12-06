@@ -33,8 +33,6 @@ public partial class MainWindow : UserControl
 
     public IReadOnlyList<string> DemoItems { get; }
 
-    public IReadOnlyList<GamepadButtonSelectionMode> GamepadModes { get; } =
-        [GamepadButtonSelectionMode.ThreeChoice, GamepadButtonSelectionMode.TwoChoice];
     public IReadOnlyList<HorizontalAlignment> GamepadAlignments { get; } =
         [HorizontalAlignment.Center, HorizontalAlignment.Left, HorizontalAlignment.Right];
 
@@ -91,6 +89,16 @@ public partial class MainWindow : UserControl
         DialogResult = accepted ? "Dialog accepted." : "Dialog cancelled.";
         DataContext = null;
         DataContext = this;
+    }
+
+    private void OnGamepadModeChanged(object? sender, RoutedEventArgs args)
+    {
+        if (DemoGamepad is { } preview && sender is RadioButton { IsChecked: true })
+        {
+            preview.SelectionMode = sender == TwoChoiceMode
+                ? GamepadButtonSelectionMode.TwoChoice
+                : GamepadButtonSelectionMode.ThreeChoice;
+        }
     }
 
     private void OnGamepadButtonConfirmed(object? sender, GamepadButtonConfirmedEventArgs args)

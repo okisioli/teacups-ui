@@ -8,24 +8,21 @@
         x:DataType="demo:MainWindow">
   <TabControl Margin="20,0,20,20">
     <TabItem Header="Controls">
-      <ListBox Margin="0,4,0,0"
-               AutomationProperties.Name="Control showcases"
-               ScrollViewer.VerticalScrollBarVisibility="Auto"
-               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-        <ListBox.Styles>
-          <Style Selector="ListBoxItem">
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Padding" Value="10,6" />
-            <Setter Property="MinHeight" Value="100" />
-          </Style>
-          <Style Selector="TextBlock.showcase-heading">
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-          </Style>
-        </ListBox.Styles>
+      <ScrollViewer Margin="0,4,0,0"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl AutomationProperties.Name="Control showcases">
+          <ItemsControl.Styles>
+            <Style Selector="Grid.showcase > :is(Control)">
+              <Setter Property="Margin" Value="16" />
+            </Style>
+            <Style Selector="TextBlock.showcase-heading">
+              <Setter Property="FontSize" Value="15" />
+              <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+          </ItemsControl.Styles>
 
-        <ListBoxItem AutomationProperties.Name="Circular Progress Bar">
-          <Grid ColumnDefinitions="2*,3*" ColumnSpacing="16">
+          <Grid Classes="showcase" ColumnDefinitions="*,2*" AutomationProperties.Name="Circular Progress Bar">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Spacing="8">
               <ProgressBar x:Name="DemoProgress"
@@ -65,32 +62,32 @@
                         IsChecked="{Binding #DemoProgress.(local:CircularProgress.Reverse), Mode=TwoWay}" />
             </StackPanel>
           </Grid>
-        </ListBoxItem>
 
-        <ListBoxItem AutomationProperties.Name="Gamepad Button">
-          <Grid ColumnDefinitions="2*,3*" ColumnSpacing="16">
-            <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center"
-                     MaxHeight="88" StretchDirection="DownOnly">
-              <local:GamepadButton SelectionMode="{Binding #GamepadMode.SelectedItem}"
-                                   HorizontalContentAlignment="{Binding #GamepadAlignment.SelectedItem}"
-                                   Confirmed="OnGamepadButtonConfirmed" Cancelled="OnGamepadButtonCancelled" />
-            </Viewbox>
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="6">
+          <Grid Classes="showcase" AutomationProperties.Name="Gamepad Button">
+            <StackPanel Spacing="8">
               <TextBlock Classes="showcase-heading" Text="Gamepad Button" />
-              <Grid ColumnDefinitions="Auto,*" RowDefinitions="Auto,Auto" ColumnSpacing="8" RowSpacing="4">
-                <TextBlock Text="Mode" VerticalAlignment="Center" />
-                <ComboBox Grid.Column="1" x:Name="GamepadMode" AutomationProperties.Name="Selection mode"
-                          ItemsSource="{Binding GamepadModes}" SelectedIndex="0" HorizontalAlignment="Stretch" />
-                <TextBlock Grid.Row="1" Text="Alignment" VerticalAlignment="Center" />
-                <ComboBox Grid.Row="1" Grid.Column="1" x:Name="GamepadAlignment" AutomationProperties.Name="Content alignment"
+              <WrapPanel ItemSpacing="12" LineSpacing="4">
+                <RadioButton x:Name="ThreeChoiceMode" Content="Three choices" GroupName="GamepadMode" IsChecked="True"
+                             IsCheckedChanged="OnGamepadModeChanged" />
+                <RadioButton x:Name="TwoChoiceMode" Content="Two choices" GroupName="GamepadMode"
+                             IsCheckedChanged="OnGamepadModeChanged" />
+              </WrapPanel>
+              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                <TextBlock Text="Alignment" VerticalAlignment="Center" />
+                <ComboBox Grid.Column="1" x:Name="GamepadAlignment" AutomationProperties.Name="Content alignment"
                           ItemsSource="{Binding GamepadAlignments}" SelectedIndex="0" HorizontalAlignment="Stretch" />
               </Grid>
+              <Viewbox HorizontalAlignment="Center" MaxHeight="88" StretchDirection="DownOnly">
+                <local:GamepadButton x:Name="DemoGamepad"
+                                     HorizontalContentAlignment="{Binding #GamepadAlignment.SelectedItem}"
+                                     Confirmed="OnGamepadButtonConfirmed" Cancelled="OnGamepadButtonCancelled" />
+              </Viewbox>
               <TextBlock TextWrapping="Wrap" Text="Press and drag to a choice. Tap to select the launcher when it stays visible." />
               <TextBlock x:Name="GamepadResult" Text="No selection yet." TextWrapping="Wrap" />
             </StackPanel>
           </Grid>
-        </ListBoxItem>
-      </ListBox>
+        </ItemsControl>
+      </ScrollViewer>
     </TabItem>
 
     <TabItem Header="Behaviors">
