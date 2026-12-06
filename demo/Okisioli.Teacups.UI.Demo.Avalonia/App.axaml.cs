@@ -15,10 +15,8 @@ public partial class App : Application
             desktop.MainWindow = new Window
             {
                 Content = CreateDemoView(),
-                Width = 760,
-                Height = 500,
-                MinWidth = 620,
-                MinHeight = 420,
+                Width = 405,
+                Height = 720,
                 Title = "Teacups UI demo"
             };
         }
