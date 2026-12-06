@@ -3,12 +3,12 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 /// <summary>A choice on a <see cref="GamepadButton"/>.</summary>
 public enum GamepadButtonSelection
 {
-    /// <summary>The default choice, confirmed by tapping or activating the button.</summary>
+    /// <summary>The default choice in free-choice mode.</summary>
     Center,
 
-    /// <summary>The choice reached by dragging left.</summary>
+    /// <summary>The left choice.</summary>
     Left,
 
-    /// <summary>The choice reached by dragging right.</summary>
+    /// <summary>The right choice.</summary>
     Right
 }
