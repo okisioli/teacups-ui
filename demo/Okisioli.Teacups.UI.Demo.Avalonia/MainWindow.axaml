@@ -8,24 +8,21 @@
         x:DataType="demo:MainWindow">
   <TabControl Margin="20,0,20,20">
     <TabItem Header="Controls">
-      <ListBox Margin="0,4,0,0"
-               AutomationProperties.Name="Control showcases"
-               ScrollViewer.VerticalScrollBarVisibility="Auto"
-               ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-        <ListBox.Styles>
-          <Style Selector="ListBoxItem">
-            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-            <Setter Property="Padding" Value="10,6" />
-            <Setter Property="MinHeight" Value="100" />
-          </Style>
-          <Style Selector="TextBlock.showcase-heading">
-            <Setter Property="FontSize" Value="15" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-          </Style>
-        </ListBox.Styles>
+      <ScrollViewer Margin="0,4,0,0"
+                    VerticalScrollBarVisibility="Auto"
+                    HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl AutomationProperties.Name="Control showcases">
+          <ItemsControl.Styles>
+            <Style Selector="Grid.showcase > :is(Control)">
+              <Setter Property="Margin" Value="16" />
+            </Style>
+            <Style Selector="TextBlock.showcase-heading">
+              <Setter Property="FontSize" Value="15" />
+              <Setter Property="FontWeight" Value="SemiBold" />
+            </Style>
+          </ItemsControl.Styles>
 
-        <ListBoxItem AutomationProperties.Name="Circular Progress Bar">
-          <Grid ColumnDefinitions="2*,3*" ColumnSpacing="16">
+          <Grid Classes="showcase" ColumnDefinitions="*,2*" AutomationProperties.Name="Circular Progress Bar">
             <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
                         Spacing="8">
               <ProgressBar x:Name="DemoProgress"
@@ -65,10 +62,8 @@
                         IsChecked="{Binding #DemoProgress.(local:CircularProgress.Reverse), Mode=TwoWay}" />
             </StackPanel>
           </Grid>
-        </ListBoxItem>
 
-        <ListBoxItem AutomationProperties.Name="Gamepad Button">
-          <Grid ColumnDefinitions="2*,3*" ColumnSpacing="16">
+          <Grid Classes="showcase" ColumnDefinitions="*,2*" AutomationProperties.Name="Gamepad Button">
             <Viewbox HorizontalAlignment="Center" VerticalAlignment="Center"
                      MaxHeight="88" StretchDirection="DownOnly">
               <local:GamepadButton Confirmed="OnGamepadButtonConfirmed" Cancelled="OnGamepadButtonCancelled" />
@@ -78,8 +73,8 @@
               <TextBlock TextWrapping="Wrap" Text="Tap for the center choice, drag left or right to select a side, or drag up or down to cancel." />
             </StackPanel>
           </Grid>
-        </ListBoxItem>
-      </ListBox>
+        </ItemsControl>
+      </ScrollViewer>
     </TabItem>
 
     <TabItem Header="Behaviors">
