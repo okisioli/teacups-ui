@@ -1,6 +1,6 @@
 # Teacups UI
 
-A (hopefully) growing collection of small, narrow-focused, **reusable UI building blocks and helpers for .NET apps**, initially focusing on Avalonia and WPF; other platforms (maybe even outside .NET might come).
+A (hopefully) growing collection of small, narrow-focused, **reusable UI building blocks and helpers for .NET apps**, initially focusing on Avalonia and WPF; other platforms (maybe even outside .NET) might follow.
 
 👉 A sibling repository, focused on various non-UI functionality and helpers, can be found at [Teacups](https://github.com/okisioli/teacups).<br/>
 🚀 Some useful hacks for **making WPF faster** live under the [Fastr.WPF](src/Okisioli.Teacups.UI.Fastr.WPF) package.
