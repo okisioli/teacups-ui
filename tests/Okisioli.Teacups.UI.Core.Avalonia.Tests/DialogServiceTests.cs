@@ -2,6 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Okisioli.Teacups.UI.Controls.Avalonia;
 using Xunit;
@@ -46,7 +47,10 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 Assert.Equal(withInput, input.IsVisible);
                 if (withInput)
                 {
+                    window.UpdateLayout();
+                    await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                     Assert.Equal("Original", input.Text);
+                    Assert.Equal("Original", input.SelectedText);
                     input.SetCurrentValue(TextBox.TextProperty, finalText);
                 }
 

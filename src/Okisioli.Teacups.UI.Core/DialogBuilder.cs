@@ -35,6 +35,7 @@ public sealed class DialogBuilder
     }
 
     /// <summary>Adds a single-line text field with the supplied initial value.</summary>
+    /// <remarks>The initial text is selected when the dialog opens.</remarks>
     public DialogBuilder WithInput(string initialValue = "")
     {
         ArgumentNullException.ThrowIfNull(initialValue);

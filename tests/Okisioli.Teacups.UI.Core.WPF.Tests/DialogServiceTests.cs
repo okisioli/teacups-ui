@@ -45,6 +45,7 @@ public sealed class DialogServiceTests
                     if (withInput)
                     {
                         Assert.Equal("Original", input.Text);
+                        Assert.Equal("Original", input.SelectedText);
                         input.SetCurrentValue(TextBox.TextProperty, finalText);
                     }
 

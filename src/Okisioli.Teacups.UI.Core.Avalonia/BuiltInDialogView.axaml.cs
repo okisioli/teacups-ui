@@ -9,8 +9,11 @@ internal sealed partial class BuiltInDialogView : UserControl
 
     private void FocusInput(object? sender, RoutedEventArgs args)
     {
-        if (Input.IsVisible)
-            Input.Focus();
+        if (!Input.IsVisible)
+            return;
+
+        Input.Focus();
+        Input.SelectAll();
     }
 
     private void Choose(object? sender, RoutedEventArgs args)
