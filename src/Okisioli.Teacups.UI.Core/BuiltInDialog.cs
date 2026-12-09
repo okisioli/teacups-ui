@@ -1,7 +1,9 @@
 namespace Okisioli.Teacups.UI.Core;
 
-internal sealed class BuiltInDialog : IDialogViewModel
+internal sealed class BuiltInDialog
 {
+    private bool accepting;
+
     public BuiltInDialog(string title, Action<DialogBuilder>? configure)
     {
         ArgumentNullException.ThrowIfNull(title);
@@ -38,10 +40,38 @@ internal sealed class BuiltInDialog : IDialogViewModel
     public bool HasNegative => NegativeLabel is not null;
     public bool HasPositive => PositiveLabel is not null;
 
-    public event EventHandler<DialogResultEventArgs>? CloseRequested;
+    public TaskCompletionSource<DialogResult> Completion { get; } =
+        new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-    public void Choose(DialogChoice choice) =>
-        CloseRequested?.Invoke(this, new DialogResultEventArgs(new DialogResult(choice, InputText)));
+    public async Task ChooseAsync(DialogChoice choice)
+    {
+        if (Completion.Task.IsCompleted)
+            return;
+
+        if (choice == DialogChoice.Positive && Body?.ViewModel is IValidatingDialogViewModel validator)
+        {
+            if (accepting)
+                return;
+
+            accepting = true;
+            try
+            {
+                if (!await validator.TryAcceptAsync())
+                    return;
+            }
+            catch (Exception error)
+            {
+                Completion.TrySetException(error);
+                return;
+            }
+            finally
+            {
+                accepting = false;
+            }
+        }
+
+        Completion.TrySetResult(new DialogResult(choice, InputText));
+    }
 
     public DialogResult GetDismissedResult() => new(DialogChoice.Dismissed, InputText);
 
