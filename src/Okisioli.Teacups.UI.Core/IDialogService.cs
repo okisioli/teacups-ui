@@ -9,8 +9,10 @@ public interface IDialogService
     /// <param name="title">The title to display.</param>
     /// <param name="message">The message to display.</param>
     /// <param name="configure">Configures the buttons and input field. An OK button is used if no buttons are configured.</param>
+    /// <param name="modal">Whether to use the platform's modal presentation. Defaults to true.</param>
     /// <returns>The chosen button or dismissal, and the final text if the dialog contains an input field.</returns>
-    Task<DialogResult> ShowDialogAsync(string title, string message, Action<DialogBuilder>? configure = null);
+    Task<DialogResult> ShowDialogAsync(
+        string title, string message, Action<DialogBuilder>? configure = null, bool modal = true);
 
     /// <summary>
     /// Shows the dialog for the specified view model.

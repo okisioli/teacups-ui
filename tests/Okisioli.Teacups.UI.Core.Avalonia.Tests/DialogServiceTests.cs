@@ -30,11 +30,14 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 window.Show();
                 IDialogService service = new DialogService(
                     root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
-                var result = withInput
-                    ? service.ShowDialogAsync("Rename", "Enter a name.", dialog => dialog
-                        .WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip"))
-                    : service.ShowDialogAsync("Rename", "Enter a name.");
+                Action<DialogBuilder>? configure = withInput
+                    ? dialog => dialog.WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip")
+                    : null;
+                var result = choice == DialogChoice.Dismissed
+                    ? service.ShowDialogAsync("Rename", "Enter a name.", configure, modal: false)
+                    : service.ShowDialogAsync("Rename", "Enter a name.", configure);
 
+                Assert.Equal(choice != DialogChoice.Dismissed, root.DialogSheet.IsModal);
                 var view = Assert.IsAssignableFrom<UserControl>(root.DialogSheet.SheetContent);
                 var body = Assert.IsType<StackPanel>(view.Content);
                 var message = Assert.Single(body.Children.OfType<ScrollViewer>());
@@ -56,6 +59,8 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 }
                 else
                 {
+                    window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
+                    Assert.True(root.DialogSheet.IsExpanded);
                     var label = choice switch
                     {
                         DialogChoice.Negative => "Cancel",

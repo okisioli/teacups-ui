@@ -17,10 +17,11 @@ namespace Okisioli.Teacups.UI.Core.WPF;
 public class DialogService(Dispatcher dispatcher) : IDialogService
 {
     /// <inheritdoc />
-    public Task<DialogResult> ShowDialogAsync(string title, string message, Action<DialogBuilder>? configure = null)
+    public Task<DialogResult> ShowDialogAsync(
+        string title, string message, Action<DialogBuilder>? configure = null, bool modal = true)
     {
         var dialog = new BuiltInDialog(title, message, configure);
-        return ShowWindowAsync(dialog, () => new BuiltInDialogView(), false, null, dialog);
+        return ShowWindowAsync(dialog, () => new BuiltInDialogView(), false, modal, dialog);
     }
 
     /// <inheritdoc />
