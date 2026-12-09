@@ -12,6 +12,15 @@
       <Setter Property="CloseTransition" Value="{StaticResource DefaultSheetSlide}" />
       <Setter Property="BackdropBrush" Value="#80000000" />
     </Style>
+    <Style Selector="ContentPresenter#SheetContentPresenter">
+      <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="local|DrawerSheet.dialog-surface > Grid > Grid#SheetLayer > ContentPresenter#SheetContentPresenter">
+      <Setter Property="Background" Value="{DynamicResource MenuFlyoutPresenterBackground}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource MenuFlyoutPresenterBorderBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BoxShadow" Value="0 4 16 0 #40000000" />
+    </Style>
   </UserControl.Styles>
   <Grid>
     <ContentPresenter x:Name="MainContentPresenter" />
@@ -30,17 +39,19 @@
           IsHitTestVisible="{Binding IsExpanded, ElementName=Root}"
           IsVisible="False">
       <ContentPresenter x:Name="SheetContentPresenter"
-                        Background="Transparent"
+                        CornerRadius="{DynamicResource OverlayCornerRadius}"
                         HorizontalAlignment="{Binding SheetHorizontalAlignment, ElementName=Root}"
                         VerticalAlignment="{Binding SheetVerticalAlignment, ElementName=Root}">
         <ContentPresenter.Content>
-          <ScrollViewer x:Name="SheetScrollViewer"
-                        HorizontalScrollBarVisibility="Auto"
-                        VerticalScrollBarVisibility="Auto">
-            <ContentPresenter Content="{Binding SheetContent, ElementName=Root}"
-                              MinWidth="{Binding SheetMinWidth, ElementName=Root}"
-                              MinHeight="{Binding SheetMinHeight, ElementName=Root}" />
-          </ScrollViewer>
+          <Border CornerRadius="{Binding CornerRadius, ElementName=SheetContentPresenter}" ClipToBounds="True">
+            <ScrollViewer x:Name="SheetScrollViewer"
+                          HorizontalScrollBarVisibility="Auto"
+                          VerticalScrollBarVisibility="Auto">
+              <ContentPresenter Content="{Binding SheetContent, ElementName=Root}"
+                                MinWidth="{Binding SheetMinWidth, ElementName=Root}"
+                                MinHeight="{Binding SheetMinHeight, ElementName=Root}" />
+            </ScrollViewer>
+          </Border>
         </ContentPresenter.Content>
       </ContentPresenter>
     </Grid>
