@@ -20,7 +20,7 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
     public Task<DialogResult> ShowDialogAsync(string title, string message, Action<DialogBuilder>? configure = null)
     {
         var dialog = new BuiltInDialog(title, message, configure);
-        return ShowWindowAsync(dialog, () => new BuiltInDialogView(dialog), false, null, dialog);
+        return ShowWindowAsync(dialog, () => new BuiltInDialogView(), false, null, dialog);
     }
 
     /// <inheritdoc />

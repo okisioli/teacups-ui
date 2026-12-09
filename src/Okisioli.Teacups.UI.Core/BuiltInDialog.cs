@@ -12,25 +12,28 @@ internal sealed class BuiltInDialog : IDialogViewModel
 
         Title = title;
         Message = message;
+        HasInput = builder.InitialInput is not null;
         InputText = builder.InitialInput;
-
-        var buttons = new List<(DialogChoice Choice, string Label)>();
-        if (builder.NeutralLabel is { } neutral)
-            buttons.Add((DialogChoice.Neutral, neutral));
-        if (builder.NegativeLabel is { } negative)
-            buttons.Add((DialogChoice.Negative, negative));
-        if (builder.PositiveLabel is { } positive)
-            buttons.Add((DialogChoice.Positive, positive));
-        if (buttons.Count == 0)
-            buttons.Add((DialogChoice.Positive, "OK"));
-
-        Buttons = buttons;
+        NeutralLabel = builder.NeutralLabel;
+        NegativeLabel = builder.NegativeLabel;
+        PositiveLabel = HasNeutral || HasNegative ? builder.PositiveLabel : builder.PositiveLabel ?? "OK";
     }
 
     public string Title { get; }
     public string Message { get; }
-    public string? InputText { get; set; }
-    public IReadOnlyList<(DialogChoice Choice, string Label)> Buttons { get; }
+    public bool HasInput { get; }
+    public string? InputText
+    {
+        get;
+        set => field = HasInput ? value ?? string.Empty : null;
+    }
+
+    public string? NeutralLabel { get; }
+    public string? NegativeLabel { get; }
+    public string? PositiveLabel { get; }
+    public bool HasNeutral => NeutralLabel is not null;
+    public bool HasNegative => NegativeLabel is not null;
+    public bool HasPositive => PositiveLabel is not null;
 
     public event EventHandler<DialogResultEventArgs>? CloseRequested;
 

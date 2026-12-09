@@ -32,7 +32,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
     public Task<DialogResult> ShowDialogAsync(string title, string message, Action<DialogBuilder>? configure = null)
     {
         var dialog = new BuiltInDialog(title, message, configure);
-        return ShowViewAsync(dialog, new BuiltInDialogView(dialog), false, false, dialog.GetDismissedResult);
+        return ShowViewAsync(dialog, new BuiltInDialogView(), false, false, dialog.GetDismissedResult);
     }
 
     /// <inheritdoc />

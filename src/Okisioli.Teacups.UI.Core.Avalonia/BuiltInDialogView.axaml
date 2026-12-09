@@ -1,0 +1,38 @@
+<UserControl x:Class="Okisioli.Teacups.UI.Core.Avalonia.BuiltInDialogView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="using:Okisioli.Teacups.UI.Core"
+             x:DataType="core:BuiltInDialog"
+             x:CompileBindings="True"
+             Loaded="FocusInput">
+    <UserControl.Styles>
+        <Style Selector="Button.dialog-action">
+            <Setter Property="HorizontalContentAlignment" Value="Center" />
+            <Setter Property="MinWidth" Value="72" />
+            <Setter Property="MaxWidth" Value="420" />
+            <Setter Property="Margin" Value="4" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="ContentTemplate">
+                <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding .}" TextWrapping="Wrap" />
+                </DataTemplate>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
+    <StackPanel Margin="20" MinWidth="240" MaxWidth="440" Spacing="12">
+        <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+        <ScrollViewer MaxHeight="240" HorizontalScrollBarVisibility="Disabled">
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+        </ScrollViewer>
+        <TextBox x:Name="Input" Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 IsVisible="{Binding HasInput}" />
+        <WrapPanel HorizontalAlignment="Right">
+            <Button Classes="dialog-action" Content="{Binding NeutralLabel}" IsVisible="{Binding HasNeutral}"
+                    Tag="{x:Static core:DialogChoice.Neutral}" Click="Choose" />
+            <Button Classes="dialog-action" Content="{Binding NegativeLabel}" IsVisible="{Binding HasNegative}"
+                    Tag="{x:Static core:DialogChoice.Negative}" Click="Choose" />
+            <Button Classes="dialog-action" Content="{Binding PositiveLabel}" IsVisible="{Binding HasPositive}"
+                    Tag="{x:Static core:DialogChoice.Positive}" IsDefault="True" Click="Choose" />
+        </WrapPanel>
+    </StackPanel>
+</UserControl>

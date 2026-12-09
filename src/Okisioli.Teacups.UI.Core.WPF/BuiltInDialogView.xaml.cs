@@ -1,0 +1,21 @@
+using System.Windows;
+using System.Windows.Controls;
+
+namespace Okisioli.Teacups.UI.Core.WPF;
+
+internal sealed partial class BuiltInDialogView : UserControl
+{
+    public BuiltInDialogView() => InitializeComponent();
+
+    private void FocusInput(object sender, RoutedEventArgs args)
+    {
+        if (Input.IsVisible)
+            Input.Focus();
+    }
+
+    private void Choose(object sender, RoutedEventArgs args)
+    {
+        if (DataContext is BuiltInDialog dialog && sender is Button { Tag: DialogChoice choice })
+            dialog.Choose(choice);
+    }
+}

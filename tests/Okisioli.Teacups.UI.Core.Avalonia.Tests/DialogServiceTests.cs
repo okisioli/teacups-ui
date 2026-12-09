@@ -39,17 +39,17 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 var body = Assert.IsType<StackPanel>(view.Content);
                 var message = Assert.Single(body.Children.OfType<ScrollViewer>());
                 Assert.Equal("Enter a name.", Assert.IsType<TextBlock>(message.Content).Text);
+                var input = Assert.Single(body.Children.OfType<TextBox>());
+                Assert.Equal(withInput, input.IsVisible);
                 if (withInput)
                 {
-                    var input = Assert.Single(body.Children.OfType<TextBox>());
                     Assert.Equal("Original", input.Text);
-                    input.Text = finalText;
-                }
-                else
-                {
-                    Assert.Empty(body.Children.OfType<TextBox>());
+                    input.SetCurrentValue(TextBox.TextProperty, finalText);
                 }
 
+                var actions = Assert.Single(body.Children.OfType<WrapPanel>());
+                var buttons = actions.Children.OfType<Button>().Where(button => button.IsVisible).ToArray();
+                Assert.Equal(withInput ? 3 : 1, buttons.Length);
                 if (choice == DialogChoice.Dismissed)
                 {
                     window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
@@ -62,9 +62,7 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                         DialogChoice.Neutral => "Skip",
                         _ => withInput ? "Rename" : "OK"
                     };
-                    var actions = Assert.Single(body.Children.OfType<WrapPanel>());
-                    var button = Assert.Single(actions.Children.OfType<Button>(), button =>
-                        button.Content is TextBlock text && text.Text == label);
+                    var button = Assert.Single(buttons, button => Equals(button.Content, label));
                     Assert.Equal(choice == DialogChoice.Positive, button.IsDefault);
                     button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
