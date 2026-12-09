@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Threading;
 
 namespace Okisioli.Teacups.UI.Core.WPF;
 
@@ -9,8 +10,15 @@ internal sealed partial class BuiltInDialogView : UserControl
 
     private void FocusInput(object sender, RoutedEventArgs args)
     {
-        if (Input.IsVisible)
+        // WPF can reset the selection while the dialog is loading and taking focus.
+        _ = Dispatcher.InvokeAsync(() =>
+        {
+            if (!Input.IsVisible)
+                return;
+
             Input.Focus();
+            Input.SelectAll();
+        }, DispatcherPriority.Input);
     }
 
     private void Choose(object sender, RoutedEventArgs args)

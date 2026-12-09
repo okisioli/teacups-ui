@@ -20,7 +20,13 @@
                 Padding="12,6"
                 Click="OnShowDialogClick"
                 Content="Show dialog" />
-        <TextBlock x:Name="DialogResultText" Margin="0,16,0,0" Text="No dialog result yet." />
+        <Button Margin="0,8,0,0"
+                HorizontalAlignment="Left"
+                Padding="12,6"
+                Click="OnShowInputDialogClick"
+                Content="Show text-input dialog" />
+        <TextBlock x:Name="DialogResultText" Margin="0,16,0,0"
+                   Text="No dialog result yet." TextWrapping="Wrap" />
       </StackPanel>
     </TabItem>
     <TabItem Header="Behaviors">

@@ -22,10 +22,12 @@ public sealed class DialogServiceTests
         return RunOnDispatcherAsync(async dispatcher =>
         {
             IDialogService service = new DialogService(dispatcher);
-            var result = withInput
-                ? service.ShowDialogAsync("Rename", "Enter a name.", dialog => dialog
-                    .WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip"))
-                : service.ShowDialogAsync("Rename", "Enter a name.");
+            Action<DialogBuilder>? configure = withInput
+                ? dialog => dialog.WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip")
+                : null;
+            var result = choice == DialogChoice.Dismissed
+                ? service.ShowDialogAsync("Rename", "Enter a name.", configure, modal: false)
+                : service.ShowDialogAsync("Rename", "Enter a name.", configure);
 
             await dispatcher.InvokeAsync(() =>
             {
@@ -33,6 +35,7 @@ public sealed class DialogServiceTests
                     .Select(source => source.RootVisual).OfType<Window>(), window => window.Title == "Rename");
                 try
                 {
+                    Assert.Equal(choice != DialogChoice.Dismissed, ComponentDispatcher.IsThreadModal);
                     var view = Assert.IsAssignableFrom<UserControl>(window.Content);
                     var body = Assert.IsType<StackPanel>(view.Content);
                     var message = Assert.Single(body.Children.OfType<ScrollViewer>());
@@ -42,6 +45,7 @@ public sealed class DialogServiceTests
                     if (withInput)
                     {
                         Assert.Equal("Original", input.Text);
+                        Assert.Equal("Original", input.SelectedText);
                         input.SetCurrentValue(TextBox.TextProperty, finalText);
                     }
 

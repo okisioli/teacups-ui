@@ -20,4 +20,14 @@ public partial class MainWindow : Window
             new DialogViewModel(), modal: ModalDialog.IsChecked == true);
         DialogResultText.Text = accepted ? "Dialog accepted." : "Dialog cancelled.";
     }
+
+    private async void OnShowInputDialogClick(object sender, RoutedEventArgs args)
+    {
+        var result = await dialogService.ShowDialogAsync("Rename project", "Enter a new project name.",
+            dialog => dialog.WithInput("Sample project").Positive("Rename").Negative("Cancel"),
+            modal: ModalDialog.IsChecked == true);
+        DialogResultText.Text = result.InputText is { } text
+            ? $"{result.Choice} · Entered text: \"{text}\""
+            : result.Choice.ToString();
+    }
 }

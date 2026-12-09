@@ -29,10 +29,11 @@ namespace Okisioli.Teacups.UI.Core.Avalonia;
 public class DialogService(NavigationPage navigationPage, DrawerSheet dialogSheet, bool confirmOnBackNavigation) : IDialogService
 {
     /// <inheritdoc />
-    public Task<DialogResult> ShowDialogAsync(string title, string message, Action<DialogBuilder>? configure = null)
+    public Task<DialogResult> ShowDialogAsync(
+        string title, string message, Action<DialogBuilder>? configure = null, bool modal = true)
     {
         var dialog = new BuiltInDialog(title, message, configure);
-        return ShowViewAsync(dialog, new BuiltInDialogView(), false, false, dialog.GetDismissedResult);
+        return ShowViewAsync(dialog, new BuiltInDialogView(), false, modal, dialog.GetDismissedResult);
     }
 
     /// <inheritdoc />
