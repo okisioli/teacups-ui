@@ -12,37 +12,30 @@ namespace Okisioli.Teacups.UI.Core.WPF;
 /// <remarks>
 /// The dialog centers on the active application window on the supplied dispatcher, or on the screen
 /// when there is no such window. Closing the window or pressing Escape cancels the dialog.
-/// Set <see cref="Button.IsDefault"/> on the view's confirmation button to enable Enter.
+/// The positive button is the default action for Enter.
 /// </remarks>
 public class DialogService(Dispatcher dispatcher) : IDialogService
 {
     /// <inheritdoc />
-    public Task<DialogResult> ShowDialogAsync(
-        string title, string message, Action<DialogBuilder>? configure = null, bool modal = true)
+    public async Task<DialogResult> ShowDialogAsync(
+        string title, Action<DialogBuilder>? configure = null, bool modal = true)
     {
-        var dialog = new BuiltInDialog(title, message, configure);
-        return ShowWindowAsync(dialog, () => new BuiltInDialogView(), false, modal, dialog);
+        var dialog = new BuiltInDialog(title, configure);
+        if (dialog.Body is { } body && !typeof(UserControl).IsAssignableFrom(body.Type))
+        {
+            throw new ArgumentException("The dialog view type must derive from System.Windows.Controls.UserControl.", nameof(configure));
+        }
+
+        return await ShowWindowAsync(dialog, modal);
     }
 
     /// <inheritdoc />
-    public async Task<bool> ShowDialogAsync<TViewModel, TView>(
-        TViewModel viewModel, bool fullScreen = false, bool? modal = null)
+    public Task<DialogResult> ShowFullScreenDialogAsync<TViewModel, TView>(TViewModel viewModel, bool modal = false)
         where TViewModel : IDialogViewModel
-        where TView : class, new()
-    {
-        ArgumentNullException.ThrowIfNull(viewModel);
-        if (!typeof(UserControl).IsAssignableFrom(typeof(TView)))
-        {
-            throw new ArgumentException("The dialog view type must derive from System.Windows.Controls.UserControl.", nameof(TView));
-        }
+        where TView : class, new() =>
+        Task.FromException<DialogResult>(new NotSupportedException("Full-screen dialogs are only supported on Avalonia."));
 
-        var result = await ShowWindowAsync(viewModel, () => (UserControl)(object)new TView(), fullScreen, modal);
-        return result.Choice == DialogChoice.Positive;
-    }
-
-    private async Task<DialogResult> ShowWindowAsync(
-        IDialogViewModel viewModel, Func<UserControl> createView, bool fullScreen, bool? modal,
-        BuiltInDialog? builtInDialog = null)
+    private async Task<DialogResult> ShowWindowAsync(BuiltInDialog dialog, bool modal)
     {
         var operation = dispatcher.InvokeAsync(ShowOnDispatcherAsync);
         return await operation.Task.Unwrap();
@@ -51,16 +44,18 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
         {
             var completion = new TaskCompletionSource<DialogResult>(TaskCreationOptions.RunContinuationsAsynchronously);
             var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
-            var view = createView();
+            var view = new BuiltInDialogView { DataContext = dialog };
+            var bodyViewModel = dialog.Body?.ViewModel;
+            if (dialog.Body is { } body)
+            {
+                view.BodyHost.Content = (UserControl)body.Create();
+            }
 
             var window = new DialogWindow
             {
+                Title = dialog.Title,
                 Content = view
             };
-            if (builtInDialog is not null)
-            {
-                window.Title = builtInDialog.Title;
-            }
 
             if (Application.Current is { } application && application.CheckAccess()
                 && application.Windows.OfType<Window>().FirstOrDefault(candidate => candidate.IsActive) is { } owner)
@@ -69,15 +64,9 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
                 window.WindowStartupLocation = WindowStartupLocation.CenterOwner;
             }
 
-            if (fullScreen)
-            {
-                window.SizeToContent = SizeToContent.Manual;
-                window.WindowState = WindowState.Maximized;
-            }
-
             window.Closed += (_, _) =>
             {
-                completion.TrySetResult(builtInDialog?.GetDismissedResult() ?? default);
+                completion.TrySetResult(dialog.GetDismissedResult());
                 closed.TrySetResult();
             };
             _ = completion.Task.ContinueWith(
@@ -92,11 +81,19 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
 
             void OnCloseRequested(object? sender, DialogResultEventArgs args) => completion.TrySetResult(args.Outcome);
 
-            viewModel.CloseRequested += OnCloseRequested;
+            void OnBodyCloseRequested(object? sender, DialogResultEventArgs args) =>
+                completion.TrySetResult(dialog.GetBodyResult(args.Outcome));
+
+            dialog.CloseRequested += OnCloseRequested;
+            if (bodyViewModel is not null)
+                bodyViewModel.CloseRequested += OnBodyCloseRequested;
+
             try
             {
-                view.DataContext = viewModel;
-                if (modal ?? true)
+                if (view.BodyHost.Content is UserControl bodyView)
+                    bodyView.DataContext = bodyViewModel;
+
+                if (modal)
                 {
                     window.ShowDialog();
                 }
@@ -110,7 +107,9 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
             }
             finally
             {
-                viewModel.CloseRequested -= OnCloseRequested;
+                dialog.CloseRequested -= OnCloseRequested;
+                if (bodyViewModel is not null)
+                    bodyViewModel.CloseRequested -= OnBodyCloseRequested;
                 completion.TrySetResult(default);
             }
         }

@@ -4,6 +4,8 @@ namespace Okisioli.Teacups.UI.Demo.Avalonia;
 
 public sealed class DialogViewModel : IDialogViewModel
 {
+    public bool IsFullScreen { get; init; }
+
     public event EventHandler<DialogResultEventArgs>? CloseRequested;
 
     public void Confirm() => CloseRequested?.Invoke(this, new DialogResultEventArgs(true));

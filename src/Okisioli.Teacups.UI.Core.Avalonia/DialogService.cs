@@ -21,24 +21,32 @@ namespace Okisioli.Teacups.UI.Core.Avalonia;
 /// <remarks>
 /// For the default centered presentation, wrap the navigation page in the dialog sheet at app startup.
 /// The centered dialog uses the sheet's built-in top slide with a fade-in.
-/// Dismissing the sheet returns false. Modal dialogs stay open on outside presses,
-/// Back navigation, and Escape. Use the view model to request closure.
-/// Set <see cref="Button.IsDefault"/> on the view's confirmation button
-/// to enable Enter.
+/// Modal dialogs stay open on outside presses, Back navigation, and Escape.
+/// The positive button on a standard dialog is the default action for Enter.
 /// </remarks>
 public class DialogService(NavigationPage navigationPage, DrawerSheet dialogSheet, bool confirmOnBackNavigation) : IDialogService
 {
     /// <inheritdoc />
-    public Task<DialogResult> ShowDialogAsync(
-        string title, string message, Action<DialogBuilder>? configure = null, bool modal = true)
+    public async Task<DialogResult> ShowDialogAsync(
+        string title, Action<DialogBuilder>? configure = null, bool modal = true)
     {
-        var dialog = new BuiltInDialog(title, message, configure);
-        return ShowViewAsync(dialog, new BuiltInDialogView(), false, modal, dialog.GetDismissedResult);
+        var dialog = new BuiltInDialog(title, configure);
+        var view = new BuiltInDialogView();
+        if (dialog.Body is { } body)
+        {
+            if (!typeof(UserControl).IsAssignableFrom(body.Type))
+            {
+                throw new ArgumentException("The dialog view type must derive from Avalonia.Controls.UserControl.", nameof(configure));
+            }
+
+            view.BodyHost.Content = (UserControl)body.Create();
+        }
+
+        return await ShowViewAsync(dialog, view, fullScreen: false, modal, dialog);
     }
 
     /// <inheritdoc />
-    public async Task<bool> ShowDialogAsync<TViewModel, TView>(
-        TViewModel viewModel, bool fullScreen = false, bool? modal = null)
+    public async Task<DialogResult> ShowFullScreenDialogAsync<TViewModel, TView>(TViewModel viewModel, bool modal = false)
         where TViewModel : IDialogViewModel
         where TView : class, new()
     {
@@ -48,34 +56,43 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             throw new ArgumentException("The dialog view type must derive from Avalonia.Controls.UserControl.", nameof(TView));
         }
 
-        var view = (UserControl)(object)new TView();
-        var result = await ShowViewAsync(viewModel, view, fullScreen, modal ?? false);
-        return result.Choice == DialogChoice.Positive;
+        return await ShowViewAsync(viewModel, (UserControl)(object)new TView(), fullScreen: true, modal);
     }
 
     private async Task<DialogResult> ShowViewAsync(
-        IDialogViewModel viewModel, UserControl view, bool fullScreen, bool modal,
-        Func<DialogResult>? getDismissedResult = null)
+        IDialogViewModel viewModel, UserControl view, bool fullScreen, bool modal, BuiltInDialog? dialog = null)
     {
         var completion = new TaskCompletionSource<DialogResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnCloseRequested(object? sender, DialogResultEventArgs args) => completion.TrySetResult(args.Outcome);
 
+        void OnBodyCloseRequested(object? sender, DialogResultEventArgs args) =>
+            completion.TrySetResult(dialog!.GetBodyResult(args.Outcome));
+
+        var bodyViewModel = dialog?.Body?.ViewModel;
         viewModel.CloseRequested += OnCloseRequested;
+        if (bodyViewModel is not null)
+            bodyViewModel.CloseRequested += OnBodyCloseRequested;
+
         try
         {
             view.DataContext = viewModel;
+            if (view is BuiltInDialogView { BodyHost.Content: UserControl bodyView })
+                bodyView.DataContext = bodyViewModel;
+
             return fullScreen
                 ? await ShowPageAsync(view, completion, modal)
-                : await ShowSheetAsync(view, completion, modal, getDismissedResult);
+                : await ShowSheetAsync(view, completion, modal, dialog);
         }
         finally
         {
             viewModel.CloseRequested -= OnCloseRequested;
+            if (bodyViewModel is not null)
+                bodyViewModel.CloseRequested -= OnBodyCloseRequested;
         }
     }
 
     private async Task<DialogResult> ShowSheetAsync(
-        UserControl view, TaskCompletionSource<DialogResult> completion, bool modal, Func<DialogResult>? getDismissedResult)
+        UserControl view, TaskCompletionSource<DialogResult> completion, bool modal, BuiltInDialog? dialog)
     {
         if (!dialogSheet.IsAttachedToVisualTree() || dialogSheet.SheetContent is not null || dialogSheet.IsExpanded)
         {
@@ -84,7 +101,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
 
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
 
-        DialogResult GetDismissedResult() => getDismissedResult?.Invoke() ?? default;
+        DialogResult GetDismissedResult() => dialog?.GetDismissedResult() ?? default;
 
         void OnSheetChanged(object? sender, AvaloniaPropertyChangedEventArgs args)
         {

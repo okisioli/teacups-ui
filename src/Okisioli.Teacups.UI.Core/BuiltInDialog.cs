@@ -2,16 +2,16 @@ namespace Okisioli.Teacups.UI.Core;
 
 internal sealed class BuiltInDialog : IDialogViewModel
 {
-    public BuiltInDialog(string title, string message, Action<DialogBuilder>? configure)
+    public BuiltInDialog(string title, Action<DialogBuilder>? configure)
     {
         ArgumentNullException.ThrowIfNull(title);
-        ArgumentNullException.ThrowIfNull(message);
 
         var builder = new DialogBuilder();
         configure?.Invoke(builder);
 
         Title = title;
-        Message = message;
+        Message = builder.MessageText;
+        Body = builder.Body;
         HasInput = builder.InitialInput is not null;
         InputText = builder.InitialInput;
         NeutralLabel = builder.NeutralLabel;
@@ -20,7 +20,10 @@ internal sealed class BuiltInDialog : IDialogViewModel
     }
 
     public string Title { get; }
-    public string Message { get; }
+    public string? Message { get; }
+    public bool HasBody => Body is not null;
+    public bool HasMessage => !string.IsNullOrEmpty(Message);
+    public (Type Type, Func<object> Create, IDialogViewModel ViewModel)? Body { get; }
     public bool HasInput { get; }
     public string? InputText
     {
@@ -41,4 +44,7 @@ internal sealed class BuiltInDialog : IDialogViewModel
         CloseRequested?.Invoke(this, new DialogResultEventArgs(new DialogResult(choice, InputText)));
 
     public DialogResult GetDismissedResult() => new(DialogChoice.Dismissed, InputText);
+
+    public DialogResult GetBodyResult(DialogResult outcome) =>
+        HasInput ? outcome with { InputText = InputText } : outcome;
 }
