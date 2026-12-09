@@ -86,7 +86,36 @@ public partial class MainWindow : UserControl
         var accepted = await dialogService.ShowDialogAsync<DialogViewModel, DialogView>(
             new DialogViewModel(), fullScreen: FullScreenDialog.IsChecked == true,
             modal: ModalDialog.IsChecked == true);
-        DialogResult = accepted ? "Dialog accepted." : "Dialog cancelled.";
+        ShowDialogResult(accepted ? "Dialog accepted." : "Dialog cancelled.");
+    }
+
+    private async void OnShowDefaultDialogClick(object? sender, RoutedEventArgs args) =>
+        await ShowBuiltInDialogAsync("Settings saved", "Your notification preferences have been saved.");
+
+    private async void OnShowThreeButtonDialogClick(object? sender, RoutedEventArgs args) =>
+        await ShowBuiltInDialogAsync("Unsaved changes", "Save your changes before closing?",
+            dialog => dialog.Positive("Save").Negative("Discard").Neutral("Cancel"));
+
+    private async void OnShowInputDialogClick(object? sender, RoutedEventArgs args) =>
+        await ShowBuiltInDialogAsync("Rename project", "Enter a new project name.",
+            dialog => dialog.WithInput("Sample project").Positive("Rename").Negative("Cancel"));
+
+    private async Task ShowBuiltInDialogAsync(string title, string message, Action<DialogBuilder>? configure = null)
+    {
+        if (dialogService is null)
+        {
+            return;
+        }
+
+        var result = await dialogService.ShowDialogAsync(title, message, configure);
+        ShowDialogResult(result.InputText is { } text
+            ? $"{result.Choice} · Entered text: \"{text}\""
+            : result.Choice.ToString());
+    }
+
+    private void ShowDialogResult(string result)
+    {
+        DialogResult = result;
         DataContext = null;
         DataContext = this;
     }

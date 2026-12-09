@@ -11,6 +11,72 @@ public sealed class DialogServiceTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
     [Theory]
+    [InlineData(DialogChoice.Positive, false, null)]
+    [InlineData(DialogChoice.Positive, true, "")]
+    [InlineData(DialogChoice.Negative, true, "Edited")]
+    [InlineData(DialogChoice.Neutral, true, "Edited")]
+    [InlineData(DialogChoice.Dismissed, true, "Edited")]
+    public Task ShowDialogAsync_BuiltInDialog_ReturnsChoiceAndFinalInput(
+        DialogChoice choice, bool withInput, string? finalText)
+    {
+        return RunOnDispatcherAsync(async dispatcher =>
+        {
+            IDialogService service = new DialogService(dispatcher);
+            var result = withInput
+                ? service.ShowDialogAsync("Rename", "Enter a name.", dialog => dialog
+                    .WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip"))
+                : service.ShowDialogAsync("Rename", "Enter a name.");
+
+            await dispatcher.InvokeAsync(() =>
+            {
+                var window = Assert.Single(PresentationSource.CurrentSources.OfType<HwndSource>()
+                    .Select(source => source.RootVisual).OfType<Window>(), window => window.Title == "Rename");
+                try
+                {
+                    var view = Assert.IsAssignableFrom<UserControl>(window.Content);
+                    var body = Assert.IsType<StackPanel>(view.Content);
+                    var message = Assert.Single(body.Children.OfType<ScrollViewer>());
+                    Assert.Equal("Enter a name.", Assert.IsType<TextBlock>(message.Content).Text);
+                    var input = Assert.Single(body.Children.OfType<TextBox>());
+                    Assert.Equal(withInput, input.Visibility == Visibility.Visible);
+                    if (withInput)
+                    {
+                        Assert.Equal("Original", input.Text);
+                        input.SetCurrentValue(TextBox.TextProperty, finalText);
+                    }
+
+                    var actions = Assert.Single(body.Children.OfType<WrapPanel>());
+                    var buttons = actions.Children.OfType<Button>()
+                        .Where(button => button.Visibility == Visibility.Visible).ToArray();
+                    Assert.Equal(withInput ? 3 : 1, buttons.Length);
+                    if (choice == DialogChoice.Dismissed)
+                    {
+                        window.Close();
+                        return;
+                    }
+
+                    var label = choice switch
+                    {
+                        DialogChoice.Negative => "Cancel",
+                        DialogChoice.Neutral => "Skip",
+                        _ => withInput ? "Rename" : "OK"
+                    };
+                    var button = Assert.Single(buttons, button => Equals(button.Content, label));
+                    Assert.Equal(choice == DialogChoice.Positive, button.IsDefault);
+                    button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                catch
+                {
+                    window.Close();
+                    throw;
+                }
+            }, DispatcherPriority.ApplicationIdle);
+
+            Assert.Equal(new DialogResult(choice, finalText), await result.WaitAsync(Timeout));
+        });
+    }
+
+    [Theory]
     [InlineData(true, null, true)]
     [InlineData(false, null, true)]
     [InlineData(true, false, false)]
@@ -55,8 +121,13 @@ public sealed class DialogServiceTests
         }, expectedResult: false, fullScreen: fullScreen);
     }
 
-    private static async Task RunDialogTestAsync(
+    private static Task RunDialogTestAsync(
         Action<Window, TestViewModel> dismiss, bool expectedResult, bool fullScreen = false, bool? modal = null)
+    {
+        return RunOnDispatcherAsync(dispatcher => CheckDialogAsync(dispatcher, dismiss, expectedResult, fullScreen, modal));
+    }
+
+    private static async Task RunOnDispatcherAsync(Func<Dispatcher, Task> check)
     {
         var dispatcherReady = new TaskCompletionSource<Dispatcher>(
             TaskCreationOptions.RunContinuationsAsynchronously);
@@ -74,7 +145,7 @@ public sealed class DialogServiceTests
         var dispatcher = await dispatcherReady.Task.WaitAsync(Timeout);
         try
         {
-            var test = dispatcher.InvokeAsync(() => CheckDialogAsync(dispatcher, dismiss, expectedResult, fullScreen, modal));
+            var test = dispatcher.InvokeAsync(() => check(dispatcher));
             await test.Task.Unwrap().WaitAsync(Timeout + Timeout);
         }
         finally

@@ -248,9 +248,17 @@
                    Text="Open a centered or full-screen dialog." />
         <CheckBox x:Name="FullScreenDialog" Content="Full screen" />
         <CheckBox x:Name="ModalDialog" Content="Modal" />
-        <Button HorizontalAlignment="Left" Content="Show dialog"
+        <Button HorizontalAlignment="Left" Content="Show custom dialog"
                 IsEnabled="{Binding CanShowDialog}" Click="OnShowDialogClick" />
-        <TextBlock Text="{Binding DialogResult}" />
+        <WrapPanel>
+          <Button Margin="0,0,8,8" Content="Default dialog"
+                  IsEnabled="{Binding CanShowDialog}" Click="OnShowDefaultDialogClick" />
+          <Button Margin="0,0,8,8" Content="Three-button dialog"
+                  IsEnabled="{Binding CanShowDialog}" Click="OnShowThreeButtonDialogClick" />
+          <Button Margin="0,0,8,8" Content="Text input dialog"
+                  IsEnabled="{Binding CanShowDialog}" Click="OnShowInputDialogClick" />
+        </WrapPanel>
+        <TextBlock Text="{Binding DialogResult}" TextWrapping="Wrap" />
         <Button HorizontalAlignment="Left" Content="Show toast"
                 IsEnabled="{Binding CanShowPopup}" Click="OnShowToastClick" />
         <Button HorizontalAlignment="Left" Content="Show snackbar"

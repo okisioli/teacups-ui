@@ -11,4 +11,9 @@
       </PackageDescription>
     </PropertyGroup>
 
+    <ItemGroup>
+      <InternalsVisibleTo Include="Okisioli.Teacups.UI.Core.WPF" />
+      <InternalsVisibleTo Include="Okisioli.Teacups.UI.Core.Avalonia" />
+    </ItemGroup>
+
 </Project>
