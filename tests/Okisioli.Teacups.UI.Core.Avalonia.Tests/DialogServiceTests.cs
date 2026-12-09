@@ -1,4 +1,6 @@
+using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Presenters;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
@@ -39,6 +41,13 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                     : service.ShowDialogAsync("Rename", "Enter a name.", configure);
 
                 Assert.Equal(choice != DialogChoice.Dismissed, root.DialogSheet.IsModal);
+                var surface = root.DialogSheet.FindControl<ContentPresenter>("SheetContentPresenter")!;
+                Assert.NotNull(surface.Background);
+                Assert.NotNull(surface.BorderBrush);
+                Assert.Equal(new Thickness(1), surface.BorderThickness);
+                Assert.NotEqual(default, surface.BoxShadow);
+                Assert.Equal(new CornerRadius(5), surface.CornerRadius);
+                Assert.Equal(surface.CornerRadius, Assert.IsType<Border>(surface.Content).CornerRadius);
                 var view = Assert.IsAssignableFrom<UserControl>(root.DialogSheet.SheetContent);
                 var body = Assert.IsType<StackPanel>(view.Content);
                 var message = Assert.Single(body.Children.OfType<ScrollViewer>());

@@ -112,6 +112,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             dialogSheet.Placement = Dock.Top;
             dialogSheet.Fade = true;
             dialogSheet.IsModal = modal;
+            dialogSheet.Classes.Add("dialog-surface");
             dialogSheet.SheetContent = view;
             dialogSheet.IsExpanded = true;
             var result = await completion.Task;
@@ -126,6 +127,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             dialogSheet.DetachedFromVisualTree -= OnSheetDetached;
             dialogSheet.IsExpanded = false;
             dialogSheet.SheetContent = null;
+            dialogSheet.Classes.Remove("dialog-surface");
         }
     }
 
