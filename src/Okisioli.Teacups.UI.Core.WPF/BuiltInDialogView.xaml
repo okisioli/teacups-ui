@@ -22,21 +22,45 @@
     </UserControl.Resources>
     <StackPanel MinWidth="280" MaxWidth="480"
                 Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
-        <StackPanel Margin="20,20,20,0">
+        <StackPanel Margin="20">
             <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto"
                           Visibility="{Binding HasMessage, Converter={StaticResource BooleanToVisibility}}">
                 <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
             </ScrollViewer>
-            <TextBox x:Name="Input" Margin="0,12,0,0"
+            <TextBox x:Name="Input"
                      Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                     Visibility="{Binding HasInput, Converter={StaticResource BooleanToVisibility}}" />
-            <ContentControl x:Name="BodyHost" Margin="0,12,0,0"
-                            HorizontalContentAlignment="Stretch"
-                            Visibility="{Binding HasBody, Converter={StaticResource BooleanToVisibility}}" />
+                     Visibility="{Binding HasInput, Converter={StaticResource BooleanToVisibility}}">
+                <TextBox.Style>
+                    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasMessage}" Value="True">
+                                <Setter Property="Margin" Value="0,12,0,0" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBox.Style>
+            </TextBox>
+            <ContentControl x:Name="BodyHost" HorizontalContentAlignment="Stretch"
+                            Visibility="{Binding HasBody, Converter={StaticResource BooleanToVisibility}}">
+                <ContentControl.Style>
+                    <Style TargetType="ContentControl" BasedOn="{StaticResource {x:Type ContentControl}}">
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding HasMessage}" Value="True">
+                                <Setter Property="Margin" Value="0,12,0,0" />
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding HasInput}" Value="True">
+                                <Setter Property="Margin" Value="0,12,0,0" />
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </ContentControl.Style>
+            </ContentControl>
         </StackPanel>
-        <Border Padding="20,12,20,20"
+        <Border Padding="20" BorderThickness="0,1,0,0"
+                BorderBrush="{DynamicResource {x:Static SystemColors.ControlDarkBrushKey}}"
                 Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
-            <WrapPanel HorizontalAlignment="Right">
+            <!-- Offset the outer button margins while preserving spacing when commands wrap. -->
+            <WrapPanel HorizontalAlignment="Right" Margin="-4">
                 <Button Style="{StaticResource DialogAction}" Content="{Binding NeutralLabel}"
                         Visibility="{Binding HasNeutral, Converter={StaticResource BooleanToVisibility}}"
                         Tag="{x:Static core:DialogChoice.Neutral}" Click="Choose" />

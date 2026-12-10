@@ -1,5 +1,5 @@
 <UserControl x:Class="Okisioli.Teacups.UI.Demo.WPF.DialogView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-  <TextBlock Margin="12" Text="This XAML view is hosted by DialogService." TextWrapping="Wrap" />
+  <TextBlock Text="This XAML view is hosted by DialogService." TextWrapping="Wrap" />
 </UserControl>
