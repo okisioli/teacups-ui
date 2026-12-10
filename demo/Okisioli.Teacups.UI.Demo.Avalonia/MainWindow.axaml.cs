@@ -128,6 +128,56 @@ public partial class MainWindow : UserControl
         DataContext = this;
     }
 
+    private void OnPlayCircularProgressAnimation(object? sender, RoutedEventArgs args)
+    {
+        if (!CircularProgressSettings.IsEnabled || TopLevel.GetTopLevel(this) is not { } topLevel)
+            return;
+
+        const double secondsPerLeg = 2;
+        const int pulsesPerLeg = 3;
+        var maximumThickness = MaximumPulseThickness.Value;
+        var minimumThickness = Math.Min(MinimumPulseThickness.Value, maximumThickness);
+        TimeSpan? legStartedAt = null;
+        var returning = false;
+
+        CircularProgressSettings.IsEnabled = false;
+        DemoProgress.Value = 0;
+        CircularProgress.SetReverse(DemoProgress, false);
+        CircularProgress.SetRingThickness(DemoProgress, minimumThickness);
+        topLevel.RequestAnimationFrame(UpdateFrame);
+
+        void UpdateFrame(TimeSpan frameTime)
+        {
+            if (TopLevel.GetTopLevel(this) != topLevel)
+            {
+                CircularProgressSettings.IsEnabled = true;
+                return;
+            }
+
+            legStartedAt ??= frameTime;
+            var fraction = Math.Clamp((frameTime - legStartedAt.Value).TotalSeconds / secondsPerLeg, 0, 1);
+            var pulse = (1 - Math.Cos(Math.Tau * pulsesPerLeg * fraction)) / 2;
+
+            // Shrinking the clockwise arc moves its endpoint counterclockwise from the same starting point.
+            DemoProgress.Value = 100 * (returning ? 1 - fraction : fraction);
+            CircularProgress.SetRingThickness(DemoProgress, minimumThickness + (maximumThickness - minimumThickness) * pulse);
+
+            if (fraction == 1)
+            {
+                if (returning)
+                {
+                    CircularProgressSettings.IsEnabled = true;
+                    return;
+                }
+
+                returning = true;
+                legStartedAt = frameTime;
+            }
+
+            topLevel.RequestAnimationFrame(UpdateFrame);
+        }
+    }
+
     private void OnGamepadModeChanged(object? sender, RoutedEventArgs args)
     {
         if (DemoGamepad is { } preview && sender is RadioButton { IsChecked: true })

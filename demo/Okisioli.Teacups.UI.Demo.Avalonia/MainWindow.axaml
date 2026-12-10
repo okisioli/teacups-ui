@@ -35,11 +35,11 @@
                            Background="#323946"
                            Foreground="#4FD1C5"
                            local:CircularProgress.RingThickness="14" />
-              <TextBlock VerticalAlignment="Center"
+              <TextBlock Width="48" VerticalAlignment="Center"
                          Text="{Binding #DemoProgress.Value, StringFormat={}{0:0}%}" />
             </StackPanel>
 
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+            <StackPanel x:Name="CircularProgressSettings" Grid.Column="1" VerticalAlignment="Center" Spacing="2">
               <TextBlock Classes="showcase-heading" Text="Circular Progress Bar" />
               <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
                 <StackPanel>
@@ -51,7 +51,7 @@
                 </StackPanel>
                 <StackPanel Grid.Column="1">
                   <TextBlock Text="Ring thickness" />
-                  <Slider AutomationProperties.Name="Ring thickness"
+                  <Slider x:Name="DemoRingThickness" AutomationProperties.Name="Ring thickness"
                           Minimum="1"
                           Maximum="40"
                           Value="{Binding #DemoProgress.(local:CircularProgress.RingThickness), Mode=TwoWay}" />
@@ -60,6 +60,21 @@
               <CheckBox Content="Reverse (counter-clockwise)"
                         MinHeight="24"
                         IsChecked="{Binding #DemoProgress.(local:CircularProgress.Reverse), Mode=TwoWay}" />
+              <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                <StackPanel>
+                  <TextBlock Text="{Binding #MinimumPulseThickness.Value, StringFormat='Pulse min {0:0} px'}" TextWrapping="Wrap" />
+                  <Slider x:Name="MinimumPulseThickness" AutomationProperties.Name="Minimum pulse thickness"
+                          Minimum="1" Maximum="{Binding #MaximumPulseThickness.Value}" Value="3"
+                          TickFrequency="1" IsSnapToTickEnabled="True" />
+                </StackPanel>
+                <StackPanel Grid.Column="1">
+                  <TextBlock Text="{Binding #MaximumPulseThickness.Value, StringFormat='Pulse max {0:0} px'}" TextWrapping="Wrap" />
+                  <Slider x:Name="MaximumPulseThickness" AutomationProperties.Name="Maximum pulse thickness"
+                          Minimum="1" Maximum="{Binding #DemoRingThickness.Maximum}" Value="40"
+                          TickFrequency="1" IsSnapToTickEnabled="True" />
+                </StackPanel>
+              </Grid>
+              <Button Content="Play animation" Click="OnPlayCircularProgressAnimation" />
             </StackPanel>
           </Grid>
 
