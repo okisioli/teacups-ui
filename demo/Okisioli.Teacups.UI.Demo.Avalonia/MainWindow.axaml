@@ -257,6 +257,10 @@
                   IsEnabled="{Binding CanShowDialog}" Click="OnShowThreeButtonDialogClick" />
           <Button Margin="0,0,8,8" Content="Text input dialog"
                   IsEnabled="{Binding CanShowDialog}" Click="OnShowInputDialogClick" />
+          <Button Margin="0,0,8,8" Content="Choice dialog (tap to select)"
+                  IsEnabled="{Binding CanShowChoiceDialog}" Click="OnShowImmediateChoiceDialogClick" />
+          <Button Margin="0,0,8,8" Content="Choice dialog with buttons"
+                  IsEnabled="{Binding CanShowChoiceDialog}" Click="OnShowChoiceDialogWithButtonsClick" />
         </WrapPanel>
         <TextBlock Text="{Binding DialogResult}" TextWrapping="Wrap" />
         <Button HorizontalAlignment="Left" Content="Show toast"
