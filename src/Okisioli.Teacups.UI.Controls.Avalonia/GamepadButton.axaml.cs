@@ -66,6 +66,15 @@ public partial class GamepadButton : UserControl
     public static readonly StyledProperty<IBrush> RightBrushProperty =
         AvaloniaProperty.Register<GamepadButton, IBrush>(nameof(RightBrush), new ImmutableSolidColorBrush(Color.Parse("#0088CC")));
 
+    public static readonly StyledProperty<IBrush> CenterIconBrushProperty =
+        AvaloniaProperty.Register<GamepadButton, IBrush>(nameof(CenterIconBrush), Brushes.Black);
+
+    public static readonly StyledProperty<IBrush> LeftIconBrushProperty =
+        AvaloniaProperty.Register<GamepadButton, IBrush>(nameof(LeftIconBrush), Brushes.White);
+
+    public static readonly StyledProperty<IBrush> RightIconBrushProperty =
+        AvaloniaProperty.Register<GamepadButton, IBrush>(nameof(RightIconBrush), Brushes.White);
+
     public static readonly StyledProperty<GamepadButtonSelectionMode> SelectionModeProperty =
         AvaloniaProperty.Register<GamepadButton, GamepadButtonSelectionMode>(nameof(SelectionMode),
             GamepadButtonSelectionMode.ThreeChoice);
@@ -93,7 +102,6 @@ public partial class GamepadButton : UserControl
 
     static GamepadButton()
     {
-        ForegroundProperty.OverrideDefaultValue<GamepadButton>(new ImmutableSolidColorBrush(Color.Parse("#181B20")));
         HorizontalContentAlignmentProperty.OverrideDefaultValue<GamepadButton>(HorizontalAlignment.Center);
     }
 
@@ -108,7 +116,7 @@ public partial class GamepadButton : UserControl
         TrackFill.Opacity = IdleWashOpacity;
         SetTrackBrush(CenterBrush);
         UpdateDockPadding();
-        ThumbButton.Background = CenterBrush;
+        UpdateThumbBrushes(GamepadButtonSelection.Center);
         ThumbButton.Transitions = [new BrushTransition { Property = Button.BackgroundProperty, Duration = SelectionFadeDuration }];
         ThumbLayer.Transitions = [Transition(OpacityProperty, RevealDuration)];
         thumbScale.Transitions =
@@ -160,6 +168,27 @@ public partial class GamepadButton : UserControl
     {
         get => GetValue(RightBrushProperty);
         set => SetValue(RightBrushProperty, value);
+    }
+
+    /// <summary>Gets or sets the center choice icon brush. Defaults to black.</summary>
+    public IBrush CenterIconBrush
+    {
+        get => GetValue(CenterIconBrushProperty);
+        set => SetValue(CenterIconBrushProperty, value);
+    }
+
+    /// <summary>Gets or sets the left choice icon brush. Defaults to white.</summary>
+    public IBrush LeftIconBrush
+    {
+        get => GetValue(LeftIconBrushProperty);
+        set => SetValue(LeftIconBrushProperty, value);
+    }
+
+    /// <summary>Gets or sets the right choice icon brush. Defaults to white.</summary>
+    public IBrush RightIconBrush
+    {
+        get => GetValue(RightIconBrushProperty);
+        set => SetValue(RightIconBrushProperty, value);
     }
 
     /// <summary>Gets or sets the available choices. Defaults to <see cref="GamepadButtonSelectionMode.ThreeChoice"/>.</summary>
@@ -222,18 +251,22 @@ public partial class GamepadButton : UserControl
             CancelGesture();
         }
 
-        if (change.Property != CenterBrushProperty && change.Property != LeftBrushProperty && change.Property != RightBrushProperty)
+        if (ThumbButton is null || ThumbIcon is null)
         {
             return;
         }
 
-        if (ThumbButton is not { } thumb)
+        var choice = IsGestureActive ? selection ?? LauncherChoice : null;
+        if (change.Property == CenterBrushProperty || change.Property == LeftBrushProperty || change.Property == RightBrushProperty)
         {
-            return;
+            ThumbButton.Background = ChoiceBrush(choice);
+            UpdateTrackBrush();
         }
-
-        thumb.Background = ChoiceBrush(IsGestureActive ? selection ?? LauncherChoice : null);
-        UpdateTrackBrush();
+        else if (change.Property == CenterIconBrushProperty || change.Property == LeftIconBrushProperty
+                 || change.Property == RightIconBrushProperty)
+        {
+            ThumbIcon.Fill = ChoiceIconBrush(choice);
+        }
     }
 
     private void UpdateDockPadding()
@@ -301,7 +334,7 @@ public partial class GamepadButton : UserControl
         TrackFill.Opacity = BaseWashOpacity;
         if (IsTwoChoice && IsDocked)
         {
-            ThumbButton.Background = ChoiceBrush(LauncherChoice);
+            UpdateThumbBrushes(LauncherChoice);
         }
 
         if (IsTwoChoice && (keyboard || !IsDocked))
@@ -423,7 +456,7 @@ public partial class GamepadButton : UserControl
             LeftChoice.Opacity = choice == GamepadButtonSelection.Left ? 1 : 0;
             RightChoice.Opacity = choice == GamepadButtonSelection.Right ? 1 : 0;
             selection = GamepadButtonSelection.Center;
-            ThumbButton.Background = CenterBrush;
+            UpdateThumbBrushes(GamepadButtonSelection.Center);
             ThumbLayer.Opacity = 1;
             thumbScale.ScaleX = thumbScale.ScaleY = 1;
             // Keep the picker until both retraction and fade have actually finished.
@@ -588,7 +621,7 @@ public partial class GamepadButton : UserControl
             thumbOffset.X = offset;
             double rotationSteps = IsTwoChoice ? Math.Sign(offset) : offset / SideTravel;
             iconRotation.Angle = rotationSteps * SelectionRotationDegrees;
-            ThumbButton.Background = ChoiceBrush(selection ?? LauncherChoice);
+            UpdateThumbBrushes(selection ?? LauncherChoice);
             if (IsTwoChoice)
             {
                 bool hasSelection = selection.HasValue;
@@ -689,7 +722,7 @@ public partial class GamepadButton : UserControl
         Track.Width = Track.Height;
         TrackOutline.IsVisible = false;
         PickerChoices.Opacity = 1;
-        ThumbButton.Background = CenterBrush;
+        UpdateThumbBrushes(GamepadButtonSelection.Center);
         selection = GamepadButtonSelection.Center;
         IsGestureActive = false;
     }
@@ -707,6 +740,19 @@ public partial class GamepadButton : UserControl
         revealAnimation = null;
         cancellation.Cancel();
     }
+
+    private void UpdateThumbBrushes(GamepadButtonSelection? choice)
+    {
+        ThumbButton.Background = ChoiceBrush(choice);
+        ThumbIcon.Fill = ChoiceIconBrush(choice);
+    }
+
+    private IBrush ChoiceIconBrush(GamepadButtonSelection? choice) => choice switch
+    {
+        GamepadButtonSelection.Left => LeftIconBrush,
+        GamepadButtonSelection.Right => RightIconBrush,
+        _ => CenterIconBrush
+    };
 
     private IBrush ChoiceBrush(GamepadButtonSelection? choice) => choice switch
     {

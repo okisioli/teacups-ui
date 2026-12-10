@@ -228,6 +228,7 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             MoveTo(choiceOffset);
             await Task.Delay(TimeSpan.FromMilliseconds(320));
             Assert.Equal(target, OutlineColor());
+            Assert.Same(expected == GamepadButtonSelection.Left ? gamepad.LeftIconBrush : gamepad.RightIconBrush, thumbIcon.Fill);
             Assert.Contains(samples, color => color != initial && color != target);
             Assert.Equal(choiceOffset, thumbMotion.X, 1);
             Assert.Equal(Math.Sign(choiceOffset), Math.Sign(thumbRotation.Angle));
@@ -298,7 +299,16 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
         Assert.Equal(Color.Parse("#00FA9A"), Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.CenterBrush).Color);
         Assert.Equal(Color.Parse("#F44336"), Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.LeftBrush).Color);
         Assert.Equal(Color.Parse("#0088CC"), Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.RightBrush).Color);
+        var thumbIcon = gamepad.FindControl<AvaloniaPath>("ThumbIcon")!;
+        var leftIcon = gamepad.FindControl<AvaloniaPath>("LeftChoiceIcon")!;
+        var rightIcon = gamepad.FindControl<AvaloniaPath>("RightChoiceIcon")!;
+        Assert.Equal(Colors.Black, Assert.IsAssignableFrom<ISolidColorBrush>(thumbIcon.Fill).Color);
+        Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(leftIcon.Fill).Color);
+        Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(rightIcon.Fill).Color);
 
+        gamepad.CenterIconBrush = Brushes.Navy;
+        gamepad.LeftIconBrush = new LinearGradientBrush();
+        gamepad.RightIconBrush = Brushes.Gold;
         gamepad.CenterBrush = Brushes.Orange;
         gamepad.LeftBrush = new LinearGradientBrush();
         gamepad.RightBrush = Brushes.Purple;
@@ -306,6 +316,9 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
         Assert.Same(gamepad.CenterBrush, thumb.Background);
         Assert.Same(gamepad.LeftBrush, leftChoice.Background);
         Assert.Same(gamepad.RightBrush, rightChoice.Background);
+        Assert.Same(gamepad.CenterIconBrush, thumbIcon.Fill);
+        Assert.Same(gamepad.LeftIconBrush, leftIcon.Fill);
+        Assert.Same(gamepad.RightIconBrush, rightIcon.Fill);
         Assert.Equal("Add task", AutomationProperties.GetName(thumb));
 
         var choices = new List<GamepadButtonSelection>();
