@@ -83,10 +83,14 @@ public partial class MainWindow : UserControl
             return;
         }
 
-        var accepted = await dialogService.ShowDialogAsync<DialogViewModel, DialogView>(
-            new DialogViewModel(), fullScreen: FullScreenDialog.IsChecked == true,
-            modal: ModalDialog.IsChecked == true);
-        ShowDialogResult(accepted ? "Dialog accepted." : "Dialog cancelled.");
+        var fullScreen = FullScreenDialog.IsChecked == true;
+        var modal = ModalDialog.IsChecked == true;
+        var viewModel = new DialogViewModel { IsFullScreen = fullScreen };
+        var result = fullScreen
+            ? await dialogService.ShowFullScreenDialogAsync<DialogViewModel, DialogView>(viewModel, modal)
+            : await dialogService.ShowDialogAsync("Custom dialog",
+                dialog => dialog.View<DialogViewModel, DialogView>(viewModel).Positive("Confirm").Negative("Cancel"), modal);
+        ShowDialogResult(result.Choice.ToString());
     }
 
     private async void OnShowDefaultDialogClick(object? sender, RoutedEventArgs args) =>
@@ -107,7 +111,11 @@ public partial class MainWindow : UserControl
             return;
         }
 
-        var result = await dialogService.ShowDialogAsync(title, message, configure);
+        var result = await dialogService.ShowDialogAsync(title, dialog =>
+        {
+            dialog.Message(message);
+            configure?.Invoke(dialog);
+        });
         ShowDialogResult(result.InputText is { } text
             ? $"{result.Choice} · Entered text: \"{text}\""
             : result.Choice.ToString());

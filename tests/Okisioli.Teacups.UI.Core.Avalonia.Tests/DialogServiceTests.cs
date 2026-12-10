@@ -33,12 +33,15 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 window.Show();
                 IDialogService service = new DialogService(
                     root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
-                Action<DialogBuilder>? configure = withInput
-                    ? dialog => dialog.WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip")
-                    : null;
+                void Configure(DialogBuilder dialog)
+                {
+                    dialog.Message("Enter a name.");
+                    if (withInput)
+                        dialog.WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip");
+                }
                 var result = choice == DialogChoice.Dismissed
-                    ? service.ShowDialogAsync("Rename", "Enter a name.", configure, modal: false)
-                    : service.ShowDialogAsync("Rename", "Enter a name.", configure);
+                    ? service.ShowDialogAsync("Rename", Configure, modal: false)
+                    : service.ShowDialogAsync("Rename", Configure);
 
                 Assert.Equal(choice != DialogChoice.Dismissed, root.DialogSheet.IsModal);
                 var surface = root.DialogSheet.FindControl<ContentPresenter>("SheetContentPresenter")!;
@@ -115,7 +118,7 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 IDialogService service = new DialogService(
                     root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
                 var fullScreenModel = new TestViewModel();
-                var result = service.ShowDialogAsync<TestViewModel, UserControl>(fullScreenModel, fullScreen: true);
+                var result = service.ShowFullScreenDialogAsync<TestViewModel, UserControl>(fullScreenModel);
 
                 Assert.False(root.DialogSheet.IsExpanded);
                 var dialogPage = Assert.IsType<ContentPage>(root.DialogNavigationPage.CurrentPage);
@@ -125,16 +128,16 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 fullScreenModel.RequestClose(true);
                 fullScreenModel.RequestClose(false);
 
-                Assert.True(await result.WaitAsync(AvaloniaUiThread.Timeout));
+                Assert.Equal(DialogChoice.Positive, (await result.WaitAsync(AvaloniaUiThread.Timeout)).Choice);
                 Assert.Same(appPage, root.DialogNavigationPage.CurrentPage);
                 Assert.False(fullScreenModel.HasCloseSubscribers);
 
                 var centeredModel = new TestViewModel();
-                var centeredResult = service.ShowDialogAsync<TestViewModel, AlternateDialogView>(centeredModel);
+                var centeredResult = service.ShowDialogAsync("Dialog", dialog => dialog.View<TestViewModel, AlternateDialogView>(centeredModel), modal: false);
                 Assert.True(root.DialogSheet.IsExpanded);
-                Assert.Same(centeredModel, Assert.IsType<AlternateDialogView>(root.DialogSheet.SheetContent).DataContext);
+                Assert.Same(centeredModel, GetBody<AlternateDialogView>(root.DialogSheet).DataContext);
                 window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
-                Assert.False(await centeredResult.WaitAsync(AvaloniaUiThread.Timeout));
+                Assert.Equal(DialogChoice.Dismissed, (await centeredResult.WaitAsync(AvaloniaUiThread.Timeout)).Choice);
                 Assert.False(root.DialogSheet.IsExpanded);
                 Assert.Same(appPage, root.DialogNavigationPage.CurrentPage);
                 Assert.False(centeredModel.HasCloseSubscribers);
@@ -147,9 +150,9 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
     }
 
     [Theory]
-    [InlineData(null, false)]
+    [InlineData(false, false)]
     [InlineData(true, true)]
-    public Task ShowDialogAsync_OutsideTouch_DismissesOnlyNonModalSheet(bool? modal, bool staysOpen)
+    public Task ShowDialogAsync_OutsideTouch_DismissesOnlyNonModalSheet(bool modal, bool staysOpen)
     {
         return uiThread.RunAsync(async () =>
         {
@@ -162,7 +165,7 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 IDialogService service = new DialogService(
                     root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
                 var viewModel = new TestViewModel();
-                var result = service.ShowDialogAsync<TestViewModel, UserControl>(viewModel, modal: modal);
+                var result = service.ShowDialogAsync("Dialog", dialog => dialog.View<TestViewModel, UserControl>(viewModel), modal);
 
                 Assert.Equal(staysOpen, root.DialogSheet.IsModal);
                 var touch = new Pointer(1, PointerType.Touch, true);
@@ -176,7 +179,7 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                     viewModel.RequestClose(true);
                 }
 
-                Assert.Equal(staysOpen, await result.WaitAsync(AvaloniaUiThread.Timeout));
+                Assert.Equal(staysOpen ? DialogChoice.Positive : DialogChoice.Dismissed, (await result.WaitAsync(AvaloniaUiThread.Timeout)).Choice);
                 Assert.False(root.DialogSheet.IsExpanded);
             }
             finally
@@ -194,8 +197,8 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
             IDialogService service = new DialogService(new NavigationPage(), new DrawerSheet(), confirmOnBackNavigation: false);
             var viewModel = new TestViewModel();
             var error = await Assert.ThrowsAsync<ArgumentException>(() =>
-                service.ShowDialogAsync<TestViewModel, object>(viewModel));
-            Assert.Equal("TView", error.ParamName);
+                service.ShowDialogAsync("Dialog", dialog => dialog.View<TestViewModel, object>(viewModel)));
+            Assert.Equal("configure", error.ParamName);
             Assert.False(viewModel.HasCloseSubscribers);
         });
     }
@@ -217,7 +220,8 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 Assert.False(sheet.Fade);
                 var service = new DialogService(navigation, sheet, confirmOnBackNavigation: true);
                 var viewModel = new TestViewModel();
-                var result = service.ShowDialogAsync<TestViewModel, UserControl>(viewModel);
+                var result = service.ShowDialogAsync("Dialog",
+                    dialog => dialog.Message("Custom body").View<TestViewModel, UserControl>(viewModel), modal: false);
 
                 Assert.True(sheet.IsExpanded);
                 Assert.Equal(HorizontalAlignment.Center, sheet.SheetHorizontalAlignment);
@@ -225,18 +229,28 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 Assert.Equal(Dock.Top, sheet.Placement);
                 Assert.True(sheet.Fade);
                 Assert.Same(page, navigation.CurrentPage);
-                var view = Assert.IsType<UserControl>(sheet.SheetContent);
-                Assert.Same(viewModel, view.DataContext);
+                var shell = Assert.IsAssignableFrom<UserControl>(sheet.SheetContent);
+                var content = Assert.IsType<StackPanel>(shell.Content);
+                var message = Assert.Single(content.Children.OfType<ScrollViewer>());
+                var bodyHost = shell.FindControl<ContentControl>("BodyHost")!;
+                var actions = Assert.Single(content.Children.OfType<WrapPanel>());
+                Assert.Equal("Custom body", Assert.IsType<TextBlock>(message.Content).Text);
+                Assert.True(content.Children.IndexOf(message) < content.Children.IndexOf(bodyHost));
+                Assert.True(content.Children.IndexOf(bodyHost) < content.Children.IndexOf(actions));
+                Assert.Same(viewModel, Assert.IsType<UserControl>(bodyHost.Content).DataContext);
                 if (confirm)
                 {
-                    viewModel.RequestClose(true);
+                    var ok = Assert.Single(actions.Children.OfType<Button>(), button => button.IsVisible);
+                    Assert.Equal("OK", ok.Content);
+                    Assert.True(ok.IsDefault);
+                    ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
                 else
                 {
                     window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
                 }
 
-                Assert.Equal(confirm, await result.WaitAsync(AvaloniaUiThread.Timeout));
+                Assert.Equal(confirm ? DialogChoice.Positive : DialogChoice.Dismissed, (await result.WaitAsync(AvaloniaUiThread.Timeout)).Choice);
                 Assert.False(sheet.IsExpanded);
                 Assert.Null(sheet.SheetContent);
             }
@@ -333,7 +347,7 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
 
     private static async Task CheckDialogAsync(
         bool confirmOnBackNavigation, bool expectedResult,
-        Func<NavigationPage, TestViewModel, Task> dismiss, bool? modal = null)
+        Func<NavigationPage, TestViewModel, Task> dismiss, bool modal = false)
     {
         var previousPage = new ContentPage();
         var navigation = new NavigationPage { PageTransition = null };
@@ -346,7 +360,7 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
 
             var service = new DialogService(navigation, sheet, confirmOnBackNavigation);
             var viewModel = new TestViewModel();
-            var result = service.ShowDialogAsync<TestViewModel, UserControl>(viewModel, fullScreen: true, modal: modal);
+            var result = service.ShowFullScreenDialogAsync<TestViewModel, UserControl>(viewModel, modal: modal);
 
             var page = Assert.IsType<ContentPage>(navigation.CurrentPage);
             Assert.False(sheet.IsExpanded);
@@ -356,7 +370,7 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
             Assert.False(result.IsCompleted);
 
             await dismiss(navigation, viewModel).WaitAsync(AvaloniaUiThread.Timeout);
-            Assert.Equal(expectedResult, await result.WaitAsync(AvaloniaUiThread.Timeout));
+            Assert.Equal(expectedResult, (await result.WaitAsync(AvaloniaUiThread.Timeout)).Choice == DialogChoice.Positive);
             Assert.False(viewModel.HasCloseSubscribers);
             Assert.Same(previousPage, navigation.CurrentPage);
             Assert.Same(previousPage, Assert.Single(navigation.NavigationStack));
@@ -365,6 +379,12 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
         {
             window.Close();
         }
+    }
+
+    private static TView GetBody<TView>(DrawerSheet sheet) where TView : UserControl
+    {
+        var shell = Assert.IsAssignableFrom<UserControl>(sheet.SheetContent);
+        return Assert.IsType<TView>(shell.FindControl<ContentControl>("BodyHost")!.Content);
     }
 
     private sealed class TestViewModel : IDialogViewModel

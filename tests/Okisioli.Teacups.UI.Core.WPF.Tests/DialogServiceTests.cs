@@ -22,12 +22,15 @@ public sealed class DialogServiceTests
         return RunOnDispatcherAsync(async dispatcher =>
         {
             IDialogService service = new DialogService(dispatcher);
-            Action<DialogBuilder>? configure = withInput
-                ? dialog => dialog.WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip")
-                : null;
+            void Configure(DialogBuilder dialog)
+            {
+                dialog.Message("Enter a name.");
+                if (withInput)
+                    dialog.WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip");
+            }
             var result = choice == DialogChoice.Dismissed
-                ? service.ShowDialogAsync("Rename", "Enter a name.", configure, modal: false)
-                : service.ShowDialogAsync("Rename", "Enter a name.", configure);
+                ? service.ShowDialogAsync("Rename", Configure, modal: false)
+                : service.ShowDialogAsync("Rename", Configure);
 
             await dispatcher.InvokeAsync(() =>
             {
@@ -93,13 +96,13 @@ public sealed class DialogServiceTests
             Assert.Equal(expectedModal, ComponentDispatcher.IsThreadModal);
             viewModel.RequestClose(confirm);
             viewModel.RequestClose(!confirm);
-        }, confirm, modal: modal);
+        }, confirm ? DialogChoice.Positive : DialogChoice.Negative, modal: modal);
     }
 
     [Fact]
-    public Task ShowDialogAsync_WindowClosed_ReturnsFalse()
+    public Task ShowDialogAsync_WindowClosed_ReturnsDismissed()
     {
-        return RunDialogTestAsync((window, _) => window.Close(), expectedResult: false);
+        return RunDialogTestAsync((window, _) => window.Close(), expectedResult: DialogChoice.Dismissed);
     }
 
     [Fact]
@@ -108,27 +111,23 @@ public sealed class DialogServiceTests
         IDialogService service = new DialogService(Dispatcher.CurrentDispatcher);
         var viewModel = new TestViewModel();
         var error = await Assert.ThrowsAsync<ArgumentException>(() =>
-            service.ShowDialogAsync<TestViewModel, object>(viewModel));
-        Assert.Equal("TView", error.ParamName);
+            service.ShowDialogAsync("Dialog", dialog => dialog.View<TestViewModel, object>(viewModel)));
+        Assert.Equal("configure", error.ParamName);
         Assert.False(viewModel.HasCloseSubscribers);
     }
 
-    [Theory]
-    [InlineData(false, WindowState.Normal)]
-    [InlineData(true, WindowState.Maximized)]
-    public Task ShowDialogAsync_FullScreenOption_UsesExpectedWindowState(bool fullScreen, WindowState expected)
+    [Fact]
+    public Task ShowFullScreenDialogAsync_OnWpf_RejectsFullScreen()
     {
-        return RunDialogTestAsync((window, _) =>
-        {
-            Assert.Equal(expected, window.WindowState);
-            window.Close();
-        }, expectedResult: false, fullScreen: fullScreen);
+        IDialogService service = new DialogService(Dispatcher.CurrentDispatcher);
+        return Assert.ThrowsAsync<NotSupportedException>(() =>
+            service.ShowFullScreenDialogAsync<TestViewModel, TestView>(new TestViewModel()));
     }
 
     private static Task RunDialogTestAsync(
-        Action<Window, TestViewModel> dismiss, bool expectedResult, bool fullScreen = false, bool? modal = null)
+        Action<Window, TestViewModel> dismiss, DialogChoice expectedResult, bool? modal = null)
     {
-        return RunOnDispatcherAsync(dispatcher => CheckDialogAsync(dispatcher, dismiss, expectedResult, fullScreen, modal));
+        return RunOnDispatcherAsync(dispatcher => CheckDialogAsync(dispatcher, dismiss, expectedResult, modal));
     }
 
     private static async Task RunOnDispatcherAsync(Func<Dispatcher, Task> check)
@@ -159,11 +158,11 @@ public sealed class DialogServiceTests
     }
 
     private static async Task CheckDialogAsync(
-        Dispatcher dispatcher, Action<Window, TestViewModel> dismiss, bool expectedResult, bool fullScreen, bool? modal)
+        Dispatcher dispatcher, Action<Window, TestViewModel> dismiss, DialogChoice expectedResult, bool? modal)
     {
         var model = new TestViewModel();
         IDialogService service = new DialogService(dispatcher);
-        var result = service.ShowDialogAsync<TestViewModel, TestView>(model, fullScreen: fullScreen, modal: modal);
+        var result = service.ShowDialogAsync("Dialog", dialog => dialog.View<TestViewModel, TestView>(model), modal: modal ?? true);
         var first = await Task.WhenAny(model.Loaded.Task, result).WaitAsync(Timeout);
         if (first == result)
         {
@@ -181,7 +180,7 @@ public sealed class DialogServiceTests
 
             dismiss(window, model);
 
-            Assert.Equal(expectedResult, await result.WaitAsync(Timeout));
+            Assert.Equal(expectedResult, (await result.WaitAsync(Timeout)).Choice);
             Assert.True(closed);
             Assert.False(model.HasCloseSubscribers);
         }

@@ -21,11 +21,13 @@
     </UserControl.Styles>
     <StackPanel Margin="20" MinWidth="240" MaxWidth="440" Spacing="12">
         <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-        <ScrollViewer MaxHeight="240" HorizontalScrollBarVisibility="Disabled">
+        <ScrollViewer MaxHeight="240" HorizontalScrollBarVisibility="Disabled" IsVisible="{Binding HasMessage}">
             <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
         </ScrollViewer>
         <TextBox x:Name="Input" Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  IsVisible="{Binding HasInput}" />
+        <ContentControl x:Name="BodyHost" IsVisible="{Binding HasBody}"
+                        HorizontalContentAlignment="Stretch" />
         <WrapPanel HorizontalAlignment="Right">
             <Button Classes="dialog-action" Content="{Binding NeutralLabel}" IsVisible="{Binding HasNeutral}"
                     Tag="{x:Static core:DialogChoice.Neutral}" Click="Choose" />

@@ -21,12 +21,16 @@
         </Style>
     </UserControl.Resources>
     <StackPanel Margin="20" MinWidth="240" MaxWidth="440">
-        <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto"
+                      Visibility="{Binding HasMessage, Converter={StaticResource BooleanToVisibility}}">
             <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
         </ScrollViewer>
         <TextBox x:Name="Input" Margin="0,12,0,0"
                  Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  Visibility="{Binding HasInput, Converter={StaticResource BooleanToVisibility}}" />
+        <ContentControl x:Name="BodyHost" Margin="0,12,0,0"
+                        HorizontalContentAlignment="Stretch"
+                        Visibility="{Binding HasBody, Converter={StaticResource BooleanToVisibility}}" />
         <WrapPanel HorizontalAlignment="Right" Margin="0,12,0,0">
             <Button Style="{StaticResource DialogAction}" Content="{Binding NeutralLabel}"
                     Visibility="{Binding HasNeutral, Converter={StaticResource BooleanToVisibility}}"
