@@ -98,6 +98,58 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
         });
     }
 
+    [Theory]
+    [InlineData(true, DialogChoice.Positive)]
+    [InlineData(true, DialogChoice.Dismissed)]
+    [InlineData(false, DialogChoice.Dismissed)]
+    public Task ShowDialogAsync_PlatformWindow_ReturnsResultAndClosesOwnedWindow(bool modal, DialogChoice choice)
+    {
+        return uiThread.RunAsync(async () =>
+        {
+            var root = new RootView { MainContent = new UserControl() };
+            var owner = new Window { Content = root, ShowInTaskbar = false };
+            try
+            {
+                owner.Show();
+                IDialogService service = new DialogService(
+                    root.DialogNavigationPage, root.DialogSheet, false, DialogPresentation.Platform);
+                var result = service.ShowDialogAsync("Rename", dialog => dialog.WithInput("Original"), modal);
+
+                var dialogWindow = Assert.Single(owner.OwnedWindows);
+                Assert.Same(owner, dialogWindow.Owner);
+                Assert.Equal("Rename", dialogWindow.Title);
+                Assert.False(root.DialogSheet.IsExpanded);
+                Assert.False(result.IsCompleted);
+
+                var view = Assert.IsAssignableFrom<UserControl>(dialogWindow.Content);
+                var body = Assert.IsType<StackPanel>(view.Content);
+                var input = Assert.Single(body.Children.OfType<TextBox>());
+                input.SetCurrentValue(TextBox.TextProperty, "Edited");
+                if (choice == DialogChoice.Positive)
+                {
+                    var actions = Assert.Single(body.Children.OfType<WrapPanel>());
+                    Assert.Single(actions.Children.OfType<Button>(), button => button.IsDefault)
+                        .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                }
+                else if (modal)
+                {
+                    dialogWindow.Close();
+                }
+                else
+                {
+                    dialogWindow.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
+                }
+
+                Assert.Equal(new DialogResult(choice, "Edited"), await result.WaitAsync(AvaloniaUiThread.Timeout));
+                Assert.Empty(owner.OwnedWindows);
+            }
+            finally
+            {
+                owner.Close();
+            }
+        });
+    }
+
     [Fact]
     public Task ShowDialogAsync_ReusedRootViewService_DefaultsToCenteredAfterFullScreen()
     {
