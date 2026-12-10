@@ -40,6 +40,8 @@ To build your own shell, layer the app content (or its dialog sheet), an interac
 
 Both WPF and Avalonia provide `IDispatcherService` for queuing work on the UI thread and `IDialogService` for showing dialogs. Use `ShowDialogAsync` for a message or embedded view with standard buttons. Avalonia also provides `ShowFullScreenDialogAsync` for a page whose view owns its actions.
 
+Avalonia uses drawer sheets for standard dialogs by default. Pass `DialogPresentation.Platform` as the fourth argument to its `DialogService` constructor to use an owned desktop window or a full-screen page in a single-view app.
+
 ## Demos
 
 - [WPF Controls](demo/Okisioli.Teacups.UI.Demo.WPF)
