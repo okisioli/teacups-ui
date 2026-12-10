@@ -99,6 +99,44 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
     }
 
     [Fact]
+    public Task ShowDialogAsync_NegativeActionDuringValidation_ReturnsNegative()
+    {
+        return uiThread.RunAsync(async () =>
+        {
+            var navigation = new NavigationPage();
+            var sheet = new DrawerSheet { Content = navigation, CloseTransition = null };
+            var window = new Window { Content = sheet, ShowInTaskbar = false };
+            try
+            {
+                window.Show();
+                IDialogService service = new DialogService(navigation, sheet, confirmOnBackNavigation: false);
+                var viewModel = new ValidatingViewModel();
+                var result = service.ShowDialogAsync("Dialog", dialog => dialog
+                    .View<ValidatingViewModel, UserControl>(viewModel).Positive("Save").Negative("Cancel"));
+                var shell = Assert.IsAssignableFrom<UserControl>(sheet.SheetContent);
+                var content = Assert.IsType<StackPanel>(shell.Content);
+                var footer = Assert.Single(content.Children.OfType<WrapPanel>());
+                var save = Assert.Single(footer.Children.OfType<Button>(), button => Equals(button.Content, "Save"));
+                var cancel = Assert.Single(footer.Children.OfType<Button>(), button => Equals(button.Content, "Cancel"));
+
+                save.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(1, viewModel.Attempts);
+                Assert.False(result.IsCompleted);
+
+                cancel.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(DialogChoice.Negative, (await result.WaitAsync(AvaloniaUiThread.Timeout)).Choice);
+                viewModel.Acceptance.SetResult(true);
+                Assert.Equal(DialogChoice.Negative, (await result).Choice);
+                Assert.Null(sheet.SheetContent);
+            }
+            finally
+            {
+                window.Close();
+            }
+        });
+    }
+
+    [Fact]
     public Task ShowDialogAsync_ReusedRootViewService_DefaultsToCenteredAfterFullScreen()
     {
         return uiThread.RunAsync(async () =>
@@ -387,13 +425,25 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
         return Assert.IsType<TView>(shell.FindControl<ContentControl>("BodyHost")!.Content);
     }
 
-    private sealed class TestViewModel : IDialogViewModel
+    private class TestViewModel : IDialogViewModel
     {
         public event EventHandler<DialogResultEventArgs>? CloseRequested;
 
         public bool HasCloseSubscribers => CloseRequested is not null;
 
         public void RequestClose(bool result) => CloseRequested?.Invoke(this, new DialogResultEventArgs(result));
+    }
+
+    private sealed class ValidatingViewModel : TestViewModel, IValidatingDialogViewModel
+    {
+        public TaskCompletionSource<bool> Acceptance { get; } = new();
+        public int Attempts { get; private set; }
+
+        public Task<bool> TryAcceptAsync()
+        {
+            Attempts++;
+            return Acceptance.Task;
+        }
     }
 
     private sealed class AlternateDialogView : UserControl

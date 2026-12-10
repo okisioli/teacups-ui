@@ -42,7 +42,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             view.BodyHost.Content = (UserControl)body.Create();
         }
 
-        return await ShowViewAsync(dialog, view, fullScreen: false, modal, dialog);
+        return await ShowViewAsync(dialog.Body?.ViewModel, view, fullScreen: false, modal, dialog);
     }
 
     /// <inheritdoc />
@@ -60,24 +60,20 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
     }
 
     private async Task<DialogResult> ShowViewAsync(
-        IDialogViewModel viewModel, UserControl view, bool fullScreen, bool modal, BuiltInDialog? dialog = null)
+        IDialogViewModel? viewModel, UserControl view, bool fullScreen, bool modal, BuiltInDialog? dialog = null)
     {
-        var completion = new TaskCompletionSource<DialogResult>(TaskCreationOptions.RunContinuationsAsynchronously);
-        void OnCloseRequested(object? sender, DialogResultEventArgs args) => completion.TrySetResult(args.Outcome);
+        var completion = dialog?.Completion ?? new(TaskCreationOptions.RunContinuationsAsynchronously);
+        void OnCloseRequested(object? sender, DialogResultEventArgs args) =>
+            completion.TrySetResult(dialog?.GetBodyResult(args.Outcome) ?? args.Outcome);
 
-        void OnBodyCloseRequested(object? sender, DialogResultEventArgs args) =>
-            completion.TrySetResult(dialog!.GetBodyResult(args.Outcome));
-
-        var bodyViewModel = dialog?.Body?.ViewModel;
-        viewModel.CloseRequested += OnCloseRequested;
-        if (bodyViewModel is not null)
-            bodyViewModel.CloseRequested += OnBodyCloseRequested;
+        if (viewModel is not null)
+            viewModel.CloseRequested += OnCloseRequested;
 
         try
         {
-            view.DataContext = viewModel;
+            view.DataContext = (object?)dialog ?? viewModel;
             if (view is BuiltInDialogView { BodyHost.Content: UserControl bodyView })
-                bodyView.DataContext = bodyViewModel;
+                bodyView.DataContext = viewModel;
 
             return fullScreen
                 ? await ShowPageAsync(view, completion, modal)
@@ -85,9 +81,8 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         }
         finally
         {
-            viewModel.CloseRequested -= OnCloseRequested;
-            if (bodyViewModel is not null)
-                bodyViewModel.CloseRequested -= OnBodyCloseRequested;
+            if (viewModel is not null)
+                viewModel.CloseRequested -= OnCloseRequested;
         }
     }
 
@@ -132,10 +127,15 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             dialogSheet.Classes.Add("dialog-surface");
             dialogSheet.SheetContent = view;
             dialogSheet.IsExpanded = true;
-            var result = await completion.Task;
-            dialogSheet.IsExpanded = false;
-            await closed.Task;
-            return result;
+            try
+            {
+                return await completion.Task;
+            }
+            finally
+            {
+                dialogSheet.IsExpanded = false;
+                await closed.Task;
+            }
         }
         finally
         {

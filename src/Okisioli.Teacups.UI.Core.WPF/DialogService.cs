@@ -42,7 +42,7 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
 
         async Task<DialogResult> ShowOnDispatcherAsync()
         {
-            var completion = new TaskCompletionSource<DialogResult>(TaskCreationOptions.RunContinuationsAsynchronously);
+            var completion = dialog.Completion;
             var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
             var view = new BuiltInDialogView { DataContext = dialog };
             var bodyViewModel = dialog.Body?.ViewModel;
@@ -79,12 +79,9 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
                 }),
                 TaskScheduler.Default);
 
-            void OnCloseRequested(object? sender, DialogResultEventArgs args) => completion.TrySetResult(args.Outcome);
-
             void OnBodyCloseRequested(object? sender, DialogResultEventArgs args) =>
                 completion.TrySetResult(dialog.GetBodyResult(args.Outcome));
 
-            dialog.CloseRequested += OnCloseRequested;
             if (bodyViewModel is not null)
                 bodyViewModel.CloseRequested += OnBodyCloseRequested;
 
@@ -107,7 +104,6 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
             }
             finally
             {
-                dialog.CloseRequested -= OnCloseRequested;
                 if (bodyViewModel is not null)
                     bodyViewModel.CloseRequested -= OnBodyCloseRequested;
                 completion.TrySetResult(default);

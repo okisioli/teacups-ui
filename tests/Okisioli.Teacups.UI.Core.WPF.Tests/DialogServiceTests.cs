@@ -117,6 +117,46 @@ public sealed class DialogServiceTests
     }
 
     [Fact]
+    public Task ShowDialogAsync_PositiveActionAwaitsValidation_LeavesOpenOnRejection()
+    {
+        return RunOnDispatcherAsync(async dispatcher =>
+        {
+            IDialogService service = new DialogService(dispatcher);
+            var viewModel = new ValidatingViewModel();
+            var result = service.ShowDialogAsync("Dialog",
+                dialog => dialog.View<ValidatingViewModel, TestView>(viewModel), modal: false);
+            var window = await viewModel.Loaded.Task.WaitAsync(Timeout);
+            try
+            {
+                var shell = Assert.IsAssignableFrom<UserControl>(window.Content);
+                var content = Assert.IsType<StackPanel>(shell.Content);
+                var footer = Assert.Single(content.Children.OfType<WrapPanel>());
+                var ok = Assert.Single(footer.Children.OfType<Button>(), button => button.IsVisible);
+                Assert.True(ok.IsDefault);
+
+                ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(1, viewModel.Attempts);
+                Assert.False(result.IsCompleted);
+
+                viewModel.FirstAttempt.SetResult(false);
+                await dispatcher.InvokeAsync(() => { }, DispatcherPriority.Background);
+                Assert.True(window.IsVisible);
+                Assert.False(result.IsCompleted);
+
+                ok.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+                Assert.Equal(DialogChoice.Positive, (await result.WaitAsync(Timeout)).Choice);
+                Assert.Equal(2, viewModel.Attempts);
+            }
+            finally
+            {
+                if (window.IsVisible)
+                    window.Close();
+            }
+        });
+    }
+
+    [Fact]
     public Task ShowFullScreenDialogAsync_OnWpf_RejectsFullScreen()
     {
         IDialogService service = new DialogService(Dispatcher.CurrentDispatcher);
@@ -193,7 +233,7 @@ public sealed class DialogServiceTests
         }
     }
 
-    private sealed class TestViewModel : IDialogViewModel
+    private class TestViewModel : IDialogViewModel
     {
         public event EventHandler<DialogResultEventArgs>? CloseRequested;
 
@@ -202,6 +242,15 @@ public sealed class DialogServiceTests
         public bool HasCloseSubscribers => CloseRequested is not null;
 
         public void RequestClose(bool result) => CloseRequested?.Invoke(this, new DialogResultEventArgs(result));
+    }
+
+    private sealed class ValidatingViewModel : TestViewModel, IValidatingDialogViewModel
+    {
+        public TaskCompletionSource<bool> FirstAttempt { get; } = new();
+        public int Attempts { get; private set; }
+
+        public Task<bool> TryAcceptAsync() =>
+            ++Attempts == 1 ? FirstAttempt.Task : Task.FromResult(true);
     }
 
     private sealed class TestView : UserControl
