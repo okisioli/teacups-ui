@@ -2,7 +2,7 @@ namespace Okisioli.Teacups.UI.Core;
 
 internal sealed class BuiltInDialog : IDialogViewModel
 {
-    public BuiltInDialog(string title, Action<DialogBuilder>? configure)
+    public BuiltInDialog(string title, Action<DialogBuilder>? configure, bool defaultPositive = true)
     {
         ArgumentNullException.ThrowIfNull(title);
 
@@ -16,7 +16,7 @@ internal sealed class BuiltInDialog : IDialogViewModel
         InputText = builder.InitialInput;
         NeutralLabel = builder.NeutralLabel;
         NegativeLabel = builder.NegativeLabel;
-        PositiveLabel = HasNeutral || HasNegative ? builder.PositiveLabel : builder.PositiveLabel ?? "OK";
+        PositiveLabel = builder.PositiveLabel ?? (defaultPositive && !HasNeutral && !HasNegative ? "OK" : null);
     }
 
     public string Title { get; }

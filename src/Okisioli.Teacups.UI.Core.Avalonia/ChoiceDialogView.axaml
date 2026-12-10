@@ -1,0 +1,48 @@
+<UserControl x:Class="Okisioli.Teacups.UI.Core.Avalonia.ChoiceDialogView"
+             xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="using:Okisioli.Teacups.UI.Core"
+             xmlns:local="using:Okisioli.Teacups.UI.Core.Avalonia"
+             x:DataType="core:BuiltInDialog"
+             x:CompileBindings="True">
+    <UserControl.Styles>
+        <Style Selector="Button.dialog-action">
+            <Setter Property="MinWidth" Value="72" />
+            <Setter Property="Margin" Value="4" />
+            <Setter Property="Padding" Value="12,4" />
+            <Setter Property="ContentTemplate">
+                <DataTemplate x:DataType="x:String">
+                    <TextBlock Text="{Binding .}" TextWrapping="Wrap" />
+                </DataTemplate>
+            </Setter>
+        </Style>
+    </UserControl.Styles>
+    <Grid Margin="20" RowDefinitions="Auto,*,Auto" RowSpacing="12">
+        <StackPanel Spacing="8">
+            <TextBlock Text="{Binding Title}" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" IsVisible="{Binding HasMessage}" />
+        </StackPanel>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsControl x:Name="Options">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="local:ChoiceOption">
+                        <RadioButton GroupName="{Binding GroupName}" Tag="{Binding Index}"
+                                     HorizontalAlignment="Stretch" MinHeight="44"
+                                     IsCheckedChanged="SelectOption">
+                            <TextBlock Text="{Binding Label}" TextWrapping="Wrap" />
+                        </RadioButton>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </ScrollViewer>
+        <WrapPanel Grid.Row="2" HorizontalAlignment="Right">
+            <Button Classes="dialog-action" Content="{Binding NeutralLabel}" IsVisible="{Binding HasNeutral}"
+                    Tag="{x:Static core:DialogChoice.Neutral}" Click="Choose" />
+            <Button Classes="dialog-action" Content="{Binding NegativeLabel}" IsVisible="{Binding HasNegative}"
+                    Tag="{x:Static core:DialogChoice.Negative}" Click="Choose" />
+            <Button x:Name="Positive" Classes="dialog-action" Content="{Binding PositiveLabel}"
+                    IsVisible="{Binding HasPositive}" IsEnabled="False"
+                    Tag="{x:Static core:DialogChoice.Positive}" IsDefault="True" Click="Choose" />
+        </WrapPanel>
+    </Grid>
+</UserControl>

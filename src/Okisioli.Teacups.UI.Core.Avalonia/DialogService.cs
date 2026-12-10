@@ -45,6 +45,34 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         return await ShowViewAsync(dialog, view, fullScreen: false, modal, dialog);
     }
 
+    /// <summary>Shows a single-selection list in a near-full-screen dialog.</summary>
+    /// <typeparam name="T">The type of the options.</typeparam>
+    /// <param name="title">The title to display.</param>
+    /// <param name="options">The options in display order. Labels come from their string representations.</param>
+    /// <param name="configure">Configures a message and standard action buttons. With no buttons, selecting an option confirms it immediately.</param>
+    /// <param name="modal">Whether to prevent outside presses, Back, and Escape from dismissing the dialog. Defaults to true.</param>
+    /// <returns>The action that closed the dialog and the selected option, if any.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="title"/> or <paramref name="options"/> is null.</exception>
+    /// <exception cref="ArgumentException">The options list is empty, or the configuration adds text input or a custom view.</exception>
+    public async Task<ChoiceDialogResult<T>> ShowChoiceDialogAsync<T>(
+        string title, IList<T> options, Action<DialogBuilder>? configure = null, bool modal = true)
+    {
+        ArgumentNullException.ThrowIfNull(options);
+        var items = options.ToArray();
+        if (items.Length == 0)
+            throw new ArgumentException("Supply at least one option.", nameof(options));
+
+        var dialog = new BuiltInDialog(title, configure, defaultPositive: false);
+        if (dialog.HasInput || dialog.HasBody)
+            throw new ArgumentException("A choice dialog supports a message and action buttons.", nameof(configure));
+
+        var labels = items.Select(item => item?.ToString() ?? string.Empty);
+        var view = new ChoiceDialogView(labels);
+        var result = await ShowViewAsync(dialog, view, fullScreen: false, modal, dialog, inset: true);
+        var selectedIndex = result.Choice == DialogChoice.Dismissed ? null : view.ResultIndex;
+        return new ChoiceDialogResult<T>(result.Choice, selectedIndex, selectedIndex is int index ? items[index] : default);
+    }
+
     /// <inheritdoc />
     public async Task<DialogResult> ShowFullScreenDialogAsync<TViewModel, TView>(TViewModel viewModel, bool modal = false)
         where TViewModel : IDialogViewModel
@@ -60,7 +88,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
     }
 
     private async Task<DialogResult> ShowViewAsync(
-        IDialogViewModel viewModel, UserControl view, bool fullScreen, bool modal, BuiltInDialog? dialog = null)
+        IDialogViewModel viewModel, UserControl view, bool fullScreen, bool modal, BuiltInDialog? dialog = null, bool inset = false)
     {
         var completion = new TaskCompletionSource<DialogResult>(TaskCreationOptions.RunContinuationsAsynchronously);
         void OnCloseRequested(object? sender, DialogResultEventArgs args) => completion.TrySetResult(args.Outcome);
@@ -81,7 +109,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
 
             return fullScreen
                 ? await ShowPageAsync(view, completion, modal)
-                : await ShowSheetAsync(view, completion, modal, dialog);
+                : await ShowSheetAsync(view, completion, modal, dialog, inset);
         }
         finally
         {
@@ -92,7 +120,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
     }
 
     private async Task<DialogResult> ShowSheetAsync(
-        UserControl view, TaskCompletionSource<DialogResult> completion, bool modal, BuiltInDialog? dialog)
+        UserControl view, TaskCompletionSource<DialogResult> completion, bool modal, BuiltInDialog? dialog, bool inset)
     {
         if (!dialogSheet.IsAttachedToVisualTree() || dialogSheet.SheetContent is not null || dialogSheet.IsExpanded)
         {
@@ -124,12 +152,14 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         dialogSheet.DetachedFromVisualTree += OnSheetDetached;
         try
         {
-            dialogSheet.SheetHorizontalAlignment = HorizontalAlignment.Center;
-            dialogSheet.SheetVerticalAlignment = VerticalAlignment.Center;
+            dialogSheet.SheetHorizontalAlignment = inset ? HorizontalAlignment.Stretch : HorizontalAlignment.Center;
+            dialogSheet.SheetVerticalAlignment = inset ? VerticalAlignment.Stretch : VerticalAlignment.Center;
             dialogSheet.Placement = Dock.Top;
             dialogSheet.Fade = true;
             dialogSheet.IsModal = modal;
             dialogSheet.Classes.Add("dialog-surface");
+            if (inset)
+                dialogSheet.Classes.Add("inset-dialog");
             dialogSheet.SheetContent = view;
             dialogSheet.IsExpanded = true;
             var result = await completion.Task;
@@ -144,6 +174,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             dialogSheet.DetachedFromVisualTree -= OnSheetDetached;
             dialogSheet.IsExpanded = false;
             dialogSheet.SheetContent = null;
+            dialogSheet.Classes.Remove("inset-dialog");
             dialogSheet.Classes.Remove("dialog-surface");
         }
     }
