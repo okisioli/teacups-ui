@@ -5,10 +5,18 @@ namespace Okisioli.Teacups.UI.Demo.Avalonia.Browser;
 
 internal static class Program
 {
-    private static Task Main()
+    private static async Task Main()
     {
-        return AppBuilder.Configure<App>()
-            .LogToTrace()
-            .StartBrowserAppAsync("demo");
+        try
+        {
+            await AppBuilder.Configure<App>()
+                .LogToTrace()
+                .StartBrowserAppAsync("demo");
+        }
+        catch (Exception exception)
+        {
+            Console.Error.WriteLine(exception);
+            throw;
+        }
     }
 }
