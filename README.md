@@ -2,8 +2,12 @@
 
 A (hopefully) growing collection of small, narrow-focused, **reusable UI building blocks and helpers for .NET apps**, initially focusing on Avalonia and WPF; other platforms (maybe even outside .NET might come).
 
+- Core services are supported on both WPF and Avalonia through a shared contract
+- Behaviors exist on both platforms as well, with identical, well, behavior 😄
+- Controls are all platform-specific and currently there's no aim for future parity
+- Some useful hacks for **making WPF faster** live under the [Fastr.WPF](src/Okisioli.Teacups.UI.Fastr.WPF) package.
+
 👉 A sibling repository, focused on various non-UI functionality and helpers, can be found at [Teacups](https://github.com/okisioli/teacups).<br/>
-🚀 Some useful hacks for **making WPF faster** live under the [Fastr.WPF](src/Okisioli.Teacups.UI.Fastr.WPF) package.
 
 ## Why build this?
 
