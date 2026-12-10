@@ -68,7 +68,7 @@
                 </Button.RenderTransform>
                 <Path x:Name="LeftChoiceIcon" Width="22" Height="22" Stretch="Uniform"
                       IsVisible="{Binding #LeftChoice.IsFocused}"
-                      Fill="{Binding #GamepadRoot.Foreground}" Data="{StaticResource ChoiceGlyph}" />
+                      Fill="{Binding #GamepadRoot.LeftIconBrush}" />
             </Button>
             <Button x:Name="RightChoice" Width="64" Height="64"
                     Theme="{StaticResource ThumbButtonTheme}"
@@ -81,7 +81,7 @@
                 </Button.RenderTransform>
                 <Path x:Name="RightChoiceIcon" Width="22" Height="22" Stretch="Uniform"
                       IsVisible="{Binding #RightChoice.IsFocused}"
-                      Fill="{Binding #GamepadRoot.Foreground}" Data="{StaticResource ChoiceGlyph}" />
+                      Fill="{Binding #GamepadRoot.RightIconBrush}" />
             </Button>
         </Grid>
         <Grid x:Name="ThumbLayer" Width="64" Height="64" ZIndex="1"
@@ -99,9 +99,7 @@
                     <TranslateTransform />
                 </Button.RenderTransform>
                 <Path x:Name="ThumbIcon" Width="22" Height="22" Stretch="Uniform"
-                      RenderTransformOrigin="50%,50%"
-                      Fill="{Binding #GamepadRoot.Foreground}"
-                      Data="{StaticResource ChoiceGlyph}">
+                      RenderTransformOrigin="50%,50%">
                     <Path.RenderTransform>
                         <RotateTransform />
                     </Path.RenderTransform>
