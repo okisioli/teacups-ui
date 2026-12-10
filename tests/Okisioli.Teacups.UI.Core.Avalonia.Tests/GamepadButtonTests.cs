@@ -289,6 +289,87 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
         }
     });
 
+    [Theory]
+    [InlineData(GamepadButtonSelectionMode.ThreeChoice, true, -80)]
+    [InlineData(GamepadButtonSelectionMode.ThreeChoice, false, 80)]
+    [InlineData(GamepadButtonSelectionMode.TwoChoice, false, -36)]
+    public Task PointerSelection_WithCustomGeometry_UpdatesIconAndRestoresSharedGeometry(
+        GamepadButtonSelectionMode mode, bool rotate, double offset) => uiThread.RunAsync(async () =>
+    {
+        var shared = Geometry.Parse("M0 10 L5 0 L10 10 Z");
+        var center = Geometry.Parse("M0 0 H10 V10 H0 Z");
+        var left = Geometry.Parse("M0 5 L5 0 L10 5 L5 10 Z");
+        var gamepad = new GamepadButton
+        {
+            SelectionMode = mode,
+            Rotate = rotate,
+            IconGeometry = shared,
+            CenterIconGeometry = center,
+            LeftIconGeometry = left,
+            RightIconGeometry = Geometry.Parse(string.Empty)
+        };
+        var thumb = gamepad.FindControl<Button>("ThumbButton")!;
+        var thumbIcon = gamepad.FindControl<AvaloniaPath>("ThumbIcon")!;
+        var rotation = Assert.IsType<RotateTransform>(thumbIcon.RenderTransform);
+        var leftIcon = gamepad.FindControl<AvaloniaPath>("LeftChoiceIcon")!;
+        var rightIcon = gamepad.FindControl<AvaloniaPath>("RightChoiceIcon")!;
+        var window = new Window { Content = gamepad, Width = 300, Height = 260, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+        var opacitySamples = new List<double>();
+        thumbIcon.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == Visual.OpacityProperty)
+            {
+                opacitySamples.Add(thumbIcon.Opacity);
+            }
+        };
+
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            Assert.Same(shared, thumbIcon.Data);
+            Assert.Same(left, leftIcon.Data);
+            Assert.Same(shared, rightIcon.Data);
+
+            var pointer = new Pointer(1, PointerType.Mouse, true);
+            Point start = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value;
+            var press = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
+            var move = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
+            thumb.RaiseEvent(new PointerPressedEventArgs(thumb, pointer, window, start, 0, press, KeyModifiers.None));
+            Assert.Same(mode == GamepadButtonSelectionMode.ThreeChoice ? center : shared, thumbIcon.Data);
+
+            gamepad.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, gamepad, pointer, window,
+                start + new Vector(offset, 0), 1, move, KeyModifiers.None));
+            await Task.Delay(TimeSpan.FromMilliseconds(350));
+            Assert.Same(offset < 0 ? left : shared, thumbIcon.Data);
+            Assert.Same(offset < 0 ? gamepad.LeftIconBrush : gamepad.RightIconBrush, thumbIcon.Fill);
+            Assert.Equal(1, thumbIcon.Opacity);
+            if (rotate)
+            {
+                Assert.Empty(opacitySamples);
+            }
+            else
+            {
+                Assert.Equal(0, rotation.Angle);
+                Assert.Contains(opacitySamples, opacity => opacity == 0);
+            }
+
+            // Start a second snap, then cancel before its icon fade can finish.
+            gamepad.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, gamepad, pointer, window,
+                start + new Vector(-offset, 0), 1, move, KeyModifiers.None));
+            thumb.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
+            await Task.Delay(TimeSpan.FromMilliseconds(250));
+            Assert.False(gamepad.IsGestureActive);
+            Assert.Same(shared, thumbIcon.Data);
+            Assert.Same(gamepad.CenterIconBrush, thumbIcon.Fill);
+            Assert.Equal(1, thumbIcon.Opacity);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
     [Fact]
     public Task ThumbClick_WithCustomBrushes_ConfirmsCenter() => uiThread.RunAsync(() =>
     {
