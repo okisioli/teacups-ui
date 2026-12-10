@@ -23,22 +23,7 @@ A (hopefully) growing collection of small, narrow-focused, **reusable UI buildin
 | [Okisioli.Teacups.UI.Behaviors.Avalonia](src/Okisioli.Teacups.UI.Behaviors.Avalonia)<br>[Okisioli.Teacups.UI.Behaviors.WPF](src/Okisioli.Teacups.UI.Behaviors.WPF) | XAML interaction behaviors.<ul><li>Long press on any element</li><li>List item double-click commands</li><li>Text box submission and tag entry</li></ul> |
 | [Okisioli.Teacups.UI.Fastr.WPF](src/Okisioli.Teacups.UI.Fastr.WPF) | Buffered item sources, incremental collection updates, and optional scroll resets for WPF item controls. |
 
-## Usage
-
-Use [`RootView`](src/Okisioli.Teacups.UI.Controls.Avalonia/README.md#root-view) as your Avalonia app shell. It supplies the dialog host beneath the snackbar and toast layers, and your app view can still use its own drawers.
-
-```csharp
-var root = new RootView { MainContent = appView };
-var dialogs = new DialogService(
-    root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
-var popups = new PopupService(root);
-```
-
-See the [Avalonia demo startup](demo/Okisioli.Teacups.UI.Demo.Avalonia/App.axaml.cs) for the complete setup.
-
-To build your own shell, layer the app content (or its dialog sheet), an interactive snackbar presenter, and a toast presenter with hit testing disabled in a `Grid`, in that order. A custom shell supplies its own popup wiring because `PopupService` takes a `RootView`.
-
-Both WPF and Avalonia provide `IDispatcherService` for queuing work on the UI thread and `IDialogService` for showing dialogs. Use `ShowDialogAsync` for a message or embedded view with standard buttons. Avalonia also provides `ShowFullScreenDialogAsync` for a page whose view owns its actions.
+See the [Wiki](https://github.com/okisioli/teacups-ui/wiki) for package documentation and usage examples.
 
 ## Demos
 
