@@ -8,9 +8,10 @@ internal sealed partial class ChoiceDialogView : UserControl
     private int? selectedIndex;
     private bool closed;
 
-    public ChoiceDialogView(IEnumerable<string> labels)
+    public ChoiceDialogView() => InitializeComponent();
+
+    public ChoiceDialogView(IEnumerable<string> labels) : this()
     {
-        InitializeComponent();
         var groupName = Guid.NewGuid().ToString();
         Options.ItemsSource = labels.Select((label, index) => new ChoiceOption(index, label, groupName)).ToArray();
     }
