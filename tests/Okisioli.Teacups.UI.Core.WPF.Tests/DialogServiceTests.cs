@@ -40,10 +40,9 @@ public sealed class DialogServiceTests
                 {
                     Assert.Equal(choice != DialogChoice.Dismissed, ComponentDispatcher.IsThreadModal);
                     var view = Assert.IsAssignableFrom<UserControl>(window.Content);
-                    var body = Assert.IsType<StackPanel>(view.Content);
-                    var message = Assert.Single(body.Children.OfType<ScrollViewer>());
+                    var message = Assert.Single(FindDescendants<ScrollViewer>(view));
                     Assert.Equal("Enter a name.", Assert.IsType<TextBlock>(message.Content).Text);
-                    var input = Assert.Single(body.Children.OfType<TextBox>());
+                    var input = Assert.Single(FindDescendants<TextBox>(view));
                     Assert.Equal(withInput, input.Visibility == Visibility.Visible);
                     if (withInput)
                     {
@@ -52,8 +51,7 @@ public sealed class DialogServiceTests
                         input.SetCurrentValue(TextBox.TextProperty, finalText);
                     }
 
-                    var actions = Assert.Single(body.Children.OfType<WrapPanel>());
-                    var buttons = actions.Children.OfType<Button>()
+                    var buttons = FindDescendants<Button>(view)
                         .Where(button => button.Visibility == Visibility.Visible).ToArray();
                     Assert.Equal(withInput ? 3 : 1, buttons.Length);
                     if (choice == DialogChoice.Dismissed)
@@ -122,6 +120,18 @@ public sealed class DialogServiceTests
         IDialogService service = new DialogService(Dispatcher.CurrentDispatcher);
         return Assert.ThrowsAsync<NotSupportedException>(() =>
             service.ShowFullScreenDialogAsync<TestViewModel, TestView>(new TestViewModel()));
+    }
+
+    private static IEnumerable<T> FindDescendants<T>(DependencyObject parent) where T : DependencyObject
+    {
+        foreach (var child in LogicalTreeHelper.GetChildren(parent).OfType<DependencyObject>())
+        {
+            if (child is T match)
+                yield return match;
+
+            foreach (var descendant in FindDescendants<T>(child))
+                yield return descendant;
+        }
     }
 
     private static Task RunDialogTestAsync(

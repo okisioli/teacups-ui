@@ -20,27 +20,33 @@
             </Setter>
         </Style>
     </UserControl.Resources>
-    <StackPanel Margin="20" MinWidth="240" MaxWidth="440">
-        <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto"
-                      Visibility="{Binding HasMessage, Converter={StaticResource BooleanToVisibility}}">
-            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
-        </ScrollViewer>
-        <TextBox x:Name="Input" Margin="0,12,0,0"
-                 Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
-                 Visibility="{Binding HasInput, Converter={StaticResource BooleanToVisibility}}" />
-        <ContentControl x:Name="BodyHost" Margin="0,12,0,0"
-                        HorizontalContentAlignment="Stretch"
-                        Visibility="{Binding HasBody, Converter={StaticResource BooleanToVisibility}}" />
-        <WrapPanel HorizontalAlignment="Right" Margin="0,12,0,0">
-            <Button Style="{StaticResource DialogAction}" Content="{Binding NeutralLabel}"
-                    Visibility="{Binding HasNeutral, Converter={StaticResource BooleanToVisibility}}"
-                    Tag="{x:Static core:DialogChoice.Neutral}" Click="Choose" />
-            <Button Style="{StaticResource DialogAction}" Content="{Binding NegativeLabel}"
-                    Visibility="{Binding HasNegative, Converter={StaticResource BooleanToVisibility}}"
-                    Tag="{x:Static core:DialogChoice.Negative}" Click="Choose" />
-            <Button Style="{StaticResource DialogAction}" Content="{Binding PositiveLabel}"
-                    Visibility="{Binding HasPositive, Converter={StaticResource BooleanToVisibility}}"
-                    Tag="{x:Static core:DialogChoice.Positive}" IsDefault="True" Click="Choose" />
-        </WrapPanel>
+    <StackPanel MinWidth="280" MaxWidth="480"
+                Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
+        <StackPanel Margin="20,20,20,0">
+            <ScrollViewer MaxHeight="240" VerticalScrollBarVisibility="Auto"
+                          Visibility="{Binding HasMessage, Converter={StaticResource BooleanToVisibility}}">
+                <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+            </ScrollViewer>
+            <TextBox x:Name="Input" Margin="0,12,0,0"
+                     Text="{Binding InputText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     Visibility="{Binding HasInput, Converter={StaticResource BooleanToVisibility}}" />
+            <ContentControl x:Name="BodyHost" Margin="0,12,0,0"
+                            HorizontalContentAlignment="Stretch"
+                            Visibility="{Binding HasBody, Converter={StaticResource BooleanToVisibility}}" />
+        </StackPanel>
+        <Border Padding="20,12,20,20"
+                Background="{DynamicResource {x:Static SystemColors.ControlBrushKey}}">
+            <WrapPanel HorizontalAlignment="Right">
+                <Button Style="{StaticResource DialogAction}" Content="{Binding NeutralLabel}"
+                        Visibility="{Binding HasNeutral, Converter={StaticResource BooleanToVisibility}}"
+                        Tag="{x:Static core:DialogChoice.Neutral}" Click="Choose" />
+                <Button Style="{StaticResource DialogAction}" Content="{Binding NegativeLabel}"
+                        Visibility="{Binding HasNegative, Converter={StaticResource BooleanToVisibility}}"
+                        Tag="{x:Static core:DialogChoice.Negative}" Click="Choose" />
+                <Button Style="{StaticResource DialogAction}" Content="{Binding PositiveLabel}"
+                        Visibility="{Binding HasPositive, Converter={StaticResource BooleanToVisibility}}"
+                        Tag="{x:Static core:DialogChoice.Positive}" IsDefault="True" Click="Choose" />
+            </WrapPanel>
+        </Border>
     </StackPanel>
 </UserControl>
