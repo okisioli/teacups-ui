@@ -3,6 +3,7 @@ using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Okisioli.Teacups.UI.Controls.Avalonia;
 using Okisioli.Teacups.UI.Core;
+using Okisioli.Teacups.UI.Core.Avalonia;
 using System.Windows.Input;
 
 namespace Okisioli.Teacups.UI.Demo.Avalonia;
@@ -50,6 +51,8 @@ public partial class MainWindow : UserControl
     public ICommand TagSubmitCommand { get; }
 
     public bool CanShowDialog => dialogService is not null;
+
+    public bool CanShowChoiceDialog => dialogService is DialogService;
 
     public bool CanShowPopup => popupService is not null;
 
@@ -103,6 +106,23 @@ public partial class MainWindow : UserControl
     private async void OnShowInputDialogClick(object? sender, RoutedEventArgs args) =>
         await ShowBuiltInDialogAsync("Rename project", "Enter a new project name.",
             dialog => dialog.WithInput("Sample project").Positive("Rename").Negative("Cancel"));
+
+    private async void OnShowImmediateChoiceDialogClick(object? sender, RoutedEventArgs args) =>
+        await ShowChoiceDialogAsync();
+
+    private async void OnShowChoiceDialogWithButtonsClick(object? sender, RoutedEventArgs args) =>
+        await ShowChoiceDialogAsync(dialog => dialog.Positive("Select").Negative("Cancel").Neutral("Skip"));
+
+    private async Task ShowChoiceDialogAsync(Action<DialogBuilder>? configure = null)
+    {
+        if (dialogService is not DialogService avaloniaDialogs)
+            return;
+
+        var options = Enumerable.Range(1, 50).Select(number => $"Option {number}").ToArray();
+        var result = await avaloniaDialogs.ShowChoiceDialogAsync("Choose an option", options, configure,
+            modal: ModalDialog.IsChecked == true);
+        ShowDialogResult(result.SelectedItem is { } item ? $"{result.Choice} · {item}" : result.Choice.ToString());
+    }
 
     private async Task ShowBuiltInDialogAsync(string title, string message, Action<DialogBuilder>? configure = null)
     {
