@@ -6,6 +6,9 @@
         xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Xaml.Behaviors.Interactivity"
         x:Class="Okisioli.Teacups.UI.Demo.Avalonia.MainWindow"
         x:DataType="demo:MainWindow">
+  <UserControl.Resources>
+    <StreamGeometry x:Key="RatingStar">M12,2 L15,8.5 L22,9.5 L17,14.4 L18.2,21.5 L12,18.1 L5.8,21.5 L7,14.4 L2,9.5 L9,8.5 Z</StreamGeometry>
+  </UserControl.Resources>
   <TabControl Margin="20,0,20,20">
     <TabItem Header="Controls">
       <ScrollViewer Margin="0,4,0,0"
@@ -84,6 +87,37 @@
               </Viewbox>
               <TextBlock TextWrapping="Wrap" Text="Press and drag to a choice. Tap to select the launcher when it stays visible." />
               <TextBlock x:Name="GamepadResult" Text="No selection yet." TextWrapping="Wrap" />
+            </StackPanel>
+          </Grid>
+          <Grid Classes="showcase" AutomationProperties.Name="Rating Gamepad Button">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="showcase-heading" Text="Rating" />
+              <Viewbox HorizontalAlignment="Center" MaxHeight="88" StretchDirection="DownOnly">
+                <local:GamepadButton AutomationProperties.Name="Rating: sad, neutral, or happy"
+                                     HorizontalContentAlignment="Center" Rotate="False" ShowAllChoiceIcons="True"
+                                     IconGeometry="{StaticResource RatingStar}"
+                                     LeftBrush="#E53935" CenterBrush="#FDD835" RightBrush="#43A047"
+                                     LeftIconBrush="Black" RightIconBrush="Black"
+                                     LeftIconGeometry="M8.91,14.46Q7.53,15.43 6.9,17H17.1q-0.63-1.58-2.01-2.54T12,13.5T8.91,14.46ZM7.8,12l1.1-1.05L9.95,12L11,10.95L9.95,9.9L11,8.8L9.95,7.75L8.9,8.8L7.8,7.75L6.75,8.8L7.8,9.9L6.75,10.95L7.8,12Zm6.25,0l1.05-1.05L16.2,12l1.05-1.05L16.2,9.9l1.05-1.1L16.2,7.75L15.1,8.8L14.05,7.75L13,8.8l1.05,1.1L13,10.95L14.05,12ZM8.1,21.21q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22q-2.07,0-3.9-0.79ZM12,12Zm5.68,5.68Q20,15.35 20,12T17.68,6.32T12,4T6.33,6.32T4,12t2.33,5.68T12,20t5.68-2.32Z"
+                                     CenterIconGeometry="M9,15.5h6V14H9v1.5Zm-0.5-7q-0.8,0-1.49,0.45T5.88,10.1l1.25,0.82q0.25-0.38 0.6-0.64q0.35-0.26 0.77-0.26q0.43,0 0.78,0.26t0.6,0.61l1.25-0.82Q10.68,9.4 9.99,8.95T8.5,8.5Zm7,0q-0.8,0-1.49,0.45T12.88,10.1l1.25,0.82q0.25-0.35 0.6-0.61t0.77-0.26t0.79,0.25t0.59,0.63l1.25-0.82q-0.45-0.7-1.14-1.15T15.5,8.5ZM8.1,21.21q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22q-2.07,0-3.9-0.79ZM12,12Zm5.68,5.68Q20,15.35 20,12T17.68,6.32T12,4T6.33,6.32T4,12t2.33,5.68T12,20t5.68-2.32Z"
+                                     RightIconGeometry="M15.09,16.54Q16.48,15.58 17.1,14H6.9q0.63,1.57 2.01,2.54T12,17.5t3.09-0.96ZM7.8,11L8.9,9.95L9.95,11L11,9.95L8.9,7.8L6.75,9.95L7.8,11Zm6.25,0L15.1,9.95L16.2,11l1.05-1.05L15.1,7.8L13,9.95L14.05,11ZM8.1,21.21q-1.82-0.79-3.17-2.14Q3.58,17.73 2.79,15.9T2,12Q2,9.92 2.79,8.1Q3.58,6.27 4.93,4.93Q6.28,3.57 8.1,2.79Q9.93,2 12,2t3.9,0.79t3.17,2.14q1.35,1.35 2.14,3.17Q22,9.92 22,12t-0.79,3.9t-2.14,3.17q-1.35,1.35-3.17,2.14T12,22q-2.07,0-3.9-0.79ZM12,12Zm5.68,5.68Q20,15.35 20,12T17.68,6.32T12,4T6.33,6.32T4,12t2.33,5.68T12,20t5.68-2.32Z" />
+              </Viewbox>
+            </StackPanel>
+          </Grid>
+
+          <Grid Classes="showcase" AutomationProperties.Name="Thumbs Gamepad Button">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="showcase-heading" Text="Thumbs up or down" />
+              <Viewbox HorizontalAlignment="Center" MaxHeight="88" StretchDirection="DownOnly">
+                <local:GamepadButton AutomationProperties.Name="Thumbs down or up"
+                                     HorizontalContentAlignment="Center" SelectionMode="TwoChoice"
+                                     Rotate="False" ShowAllChoiceIcons="True"
+                                     IconGeometry="{StaticResource RatingStar}"
+                                     LeftBrush="#E53935" CenterBrush="#FDD835" RightBrush="#43A047"
+                                     LeftIconBrush="Black" RightIconBrush="Black"
+                                     LeftIconGeometry="M6,3H17V16l-7,7L8.75,21.75q-0.17-0.18-0.29-0.48T8.35,20.7V20.35L9.45,16H3q-0.8,0-1.4-0.6T1,14V12q0-0.18 0.05-0.38t0.1-0.38l3-7.05Q4.38,3.7 4.9,3.35T6,3Zm9,2H6L3,12v2h9l-1.35,5.5L15,15.15V5Zm0,10.15V14V12V5V15.15ZM17,16V14h3V5H17V3h5V16H17Z"
+                                     RightIconGeometry="M18,21H7V8l7-7l1.25,1.25q0.18,0.17 0.29,0.47T15.65,3.3V3.65L14.55,8H21q0.8,0 1.4,0.6T23,10v2q0,0.17-0.05,0.38t-0.1,0.38l-3,7.05q-0.23,0.5-0.75,0.85T18,21ZM9,19h9l3-7V10H12l1.35-5.5L9,8.85V19ZM9,8.85V10v2v7V8.85ZM7,8v2H4v9H7v2H2V8H7Z" />
+              </Viewbox>
             </StackPanel>
           </Grid>
         </ItemsControl>
