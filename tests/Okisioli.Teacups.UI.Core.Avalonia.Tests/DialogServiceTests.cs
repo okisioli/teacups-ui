@@ -69,6 +69,13 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 var actions = Assert.Single(body.Children.OfType<WrapPanel>());
                 var buttons = actions.Children.OfType<Button>().Where(button => button.IsVisible).ToArray();
                 Assert.Equal(withInput ? 3 : 1, buttons.Length);
+                if (withInput)
+                {
+                    var positive = Assert.Single(buttons, button => button.IsDefault);
+                    var inputRight = input.TranslatePoint(new Point(input.Bounds.Width, 0), view);
+                    var buttonRight = positive.TranslatePoint(new Point(positive.Bounds.Width, 0), view);
+                    Assert.Equal(Assert.IsType<Point>(inputRight).X, Assert.IsType<Point>(buttonRight).X, precision: 3);
+                }
                 if (choice == DialogChoice.Dismissed)
                 {
                     window.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape });
