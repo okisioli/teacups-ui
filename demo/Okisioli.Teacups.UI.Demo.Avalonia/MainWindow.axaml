@@ -66,14 +66,19 @@
           <Grid Classes="showcase" AutomationProperties.Name="Rating Bar">
             <StackPanel Spacing="8">
               <TextBlock Classes="showcase-heading" Text="Rating Bar" />
+              <CheckBox x:Name="AllowRatingClear" Content="Click the selected rating to clear it" />
               <WrapPanel ItemSpacing="20" LineSpacing="8">
                 <StackPanel>
                   <TextBlock Text="Default stars" />
-                  <local:RatingBar AutomationProperties.Name="Star rating" Value="3" />
+                  <local:RatingBar AutomationProperties.Name="Star rating"
+                                   AllowClear="{Binding #AllowRatingClear.IsChecked, TargetNullValue=False}"
+                                   Value="3" />
                 </StackPanel>
                 <StackPanel>
                   <TextBlock Text="Branded hearts" />
                   <local:RatingBar AutomationProperties.Name="Heart rating"
+                                   MaxValue="3"
+                                   AllowClear="{Binding #AllowRatingClear.IsChecked, TargetNullValue=False}"
                                    Value="2"
                                    FilledFill="#D44673"
                                    FilledStroke="#A32A54"

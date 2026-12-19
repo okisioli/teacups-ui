@@ -2,6 +2,7 @@ using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.VisualTree;
@@ -108,12 +109,72 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
         return Task.CompletedTask;
     });
 
+    [Fact]
+    public Task MaxValue_WhenChanged_UpdatesOptionsAndClampsTheBoundRating() => uiThread.RunAsync(() =>
+    {
+        var rating = new RatingBar { MaxValue = 15 };
+        var source = new Border { Tag = 8 };
+        using var binding = rating.Bind(RatingBar.ValueProperty, new Binding(nameof(Control.Tag)) { Source = source });
+
+        WithRatings(window =>
+        {
+            Assert.Equal(10, rating.MaxValue);
+            AssertSelection(GetStars(rating), 8, 10);
+
+            rating.MaxValue = 1;
+            window.UpdateLayout();
+
+            Assert.Equal(3, rating.MaxValue);
+            Assert.Equal(3, source.Tag);
+            AssertSelection(GetStars(rating), 3, 3);
+
+            rating.MaxValue = 7;
+            window.UpdateLayout();
+
+            AssertSelection(GetStars(rating), 3, 7);
+            GetStars(rating)[6].IsChecked = true;
+            Assert.Equal(7, source.Tag);
+        }, rating);
+
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task AllowClear_WhenActivatingTheSelectedOption_ClearsOnlyWhenEnabled() => uiThread.RunAsync(() =>
+    {
+        var rating = new RatingBar();
+        var source = new Border { Tag = 2 };
+        using var binding = rating.Bind(RatingBar.ValueProperty, new Binding(nameof(Control.Tag)) { Source = source });
+
+        WithRatings(_ =>
+        {
+            var stars = GetStars(rating);
+            Assert.False(rating.AllowClear);
+            Activate(stars[1]);
+            AssertSelection(stars, 2);
+
+            rating.AllowClear = true;
+            Activate(stars[2]);
+            AssertSelection(stars, 3);
+            Assert.Equal(3, source.Tag);
+
+            Activate(stars[2]);
+            AssertSelection(stars, 0);
+            Assert.Equal(0, source.Tag);
+        }, rating);
+
+        return Task.CompletedTask;
+    });
+
+    private static void Activate(RadioButton radioButton) =>
+        radioButton.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });
+
     private static RadioButton[] GetStars(RatingBar rating) =>
         rating.GetVisualDescendants().OfType<RadioButton>().ToArray();
 
-    private static void AssertSelection(RadioButton[] stars, int value)
+    private static void AssertSelection(RadioButton[] stars, int value, int maxValue = 5)
     {
-        Assert.Equal(5, stars.Length);
+        Assert.Equal(maxValue, stars.Length);
         for (int index = 0; index < stars.Length; index++)
         {
             int number = index + 1;

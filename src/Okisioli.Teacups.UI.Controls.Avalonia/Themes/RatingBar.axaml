@@ -50,23 +50,13 @@
     </Setter>
     <Setter Property="Template">
       <ControlTemplate>
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
-          <RadioButton x:Name="PART_Star1" AutomationProperties.Name="1 star"
-                       Theme="{StaticResource RatingBarStarButton}"
-                       ContentTemplate="{TemplateBinding StarTemplate}" />
-          <RadioButton x:Name="PART_Star2" AutomationProperties.Name="2 stars"
-                       Theme="{StaticResource RatingBarStarButton}"
-                       ContentTemplate="{TemplateBinding StarTemplate}" />
-          <RadioButton x:Name="PART_Star3" AutomationProperties.Name="3 stars"
-                       Theme="{StaticResource RatingBarStarButton}"
-                       ContentTemplate="{TemplateBinding StarTemplate}" />
-          <RadioButton x:Name="PART_Star4" AutomationProperties.Name="4 stars"
-                       Theme="{StaticResource RatingBarStarButton}"
-                       ContentTemplate="{TemplateBinding StarTemplate}" />
-          <RadioButton x:Name="PART_Star5" AutomationProperties.Name="5 stars"
-                       Theme="{StaticResource RatingBarStarButton}"
-                       ContentTemplate="{TemplateBinding StarTemplate}" />
-        </StackPanel>
+        <WrapPanel x:Name="PART_Stars" Orientation="Horizontal" HorizontalAlignment="Left">
+          <WrapPanel.Styles>
+            <Style Selector="WrapPanel#PART_Stars > RadioButton">
+              <Setter Property="Theme" Value="{StaticResource RatingBarStarButton}" />
+            </Style>
+          </WrapPanel.Styles>
+        </WrapPanel>
       </ControlTemplate>
     </Setter>
   </ControlTheme>
