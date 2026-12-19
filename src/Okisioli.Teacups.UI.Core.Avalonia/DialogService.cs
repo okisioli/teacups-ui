@@ -14,29 +14,22 @@ namespace Okisioli.Teacups.UI.Core.Avalonia;
 /// </summary>
 /// <param name="navigationPage">The navigation page that hosts the dialog.</param>
 /// <param name="dialogSheet">The shell's drawer sheet reserved for dialogs.</param>
-/// <param name="confirmOnBackNavigation">
-/// <see langword="true"/> to confirm when back navigation pops the dialog page.
-/// <see langword="false"/> to cancel.
-/// </param>
 /// <remarks>
 /// For the default centered presentation, wrap the navigation page in the dialog sheet at app startup.
 /// The centered dialog uses the sheet's built-in top slide with a fade-in.
-/// Modal drawer sheets and full-screen pages stay open on outside presses, Back navigation, and Escape.
-/// Desktop windows dismiss on Escape or when the user closes the window.
-/// The positive button on a standard dialog is the default action for Enter.
+/// A modal standard dialog stays open on Escape and system Back. Full-screen dialogs dismiss on either.
+/// Enter invokes the confirmation action on a standard dialog when enabled.
 /// </remarks>
-public class DialogService(NavigationPage navigationPage, DrawerSheet dialogSheet, bool confirmOnBackNavigation) : IDialogService
+public class DialogService(NavigationPage navigationPage, DrawerSheet dialogSheet) : IDialogService
 {
     private readonly DialogPresentation presentation;
 
     /// <summary>Creates a dialog service with the specified presentation for standard dialogs.</summary>
     /// <param name="navigationPage">The shell's navigation page, attached to the dialog's owner on desktop.</param>
     /// <param name="dialogSheet">The shell's drawer sheet reserved for dialogs.</param>
-    /// <param name="confirmOnBackNavigation">Whether Back confirms explicit full-screen dialogs.</param>
     /// <param name="presentation">The host to use for standard dialogs.</param>
-    public DialogService(NavigationPage navigationPage, DrawerSheet dialogSheet, bool confirmOnBackNavigation,
-        DialogPresentation presentation)
-        : this(navigationPage, dialogSheet, confirmOnBackNavigation)
+    public DialogService(NavigationPage navigationPage, DrawerSheet dialogSheet, DialogPresentation presentation)
+        : this(navigationPage, dialogSheet)
     {
         if (presentation is not (DialogPresentation.DrawerSheet or DialogPresentation.Platform))
             throw new ArgumentOutOfRangeException(nameof(presentation));
@@ -63,7 +56,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
     }
 
     /// <inheritdoc />
-    public async Task<DialogResult> ShowFullScreenDialogAsync<TViewModel, TView>(TViewModel viewModel, bool modal = false)
+    public async Task<DialogResult> ShowFullScreenDialogAsync<TViewModel, TView>(TViewModel viewModel)
         where TViewModel : IDialogViewModel
         where TView : class, new()
     {
@@ -73,7 +66,7 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             throw new ArgumentException("The dialog view type must derive from Avalonia.Controls.UserControl.", nameof(TView));
         }
 
-        return await ShowViewAsync(viewModel, (UserControl)(object)new TView(), modal);
+        return await ShowViewAsync(viewModel, (UserControl)(object)new TView(), modal: false);
     }
 
     private async Task<DialogResult> ShowViewAsync(
@@ -128,7 +121,8 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
                 return;
 
             args.Handled = true;
-            completion.TrySetResult(dialog.GetDismissedResult());
+            if (!modal)
+                completion.TrySetResult(dialog.GetDismissedResult());
         };
 
         Task? modalLifetime = null;
@@ -154,6 +148,9 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         }
 
         var closed = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        var hostPage = navigationPage.CurrentPage;
+        var focusManager = TopLevel.GetTopLevel(dialogSheet)?.FocusManager;
+        var previousFocus = focusManager?.GetFocusedElement();
 
         DialogResult GetDismissedResult() => dialog.GetDismissedResult();
 
@@ -173,6 +170,21 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             closed.TrySetResult();
         }
 
+        Task OnNavigating(NavigatingFromEventArgs args)
+        {
+            // An edge swipe may try to pop the shell page directly.
+            if (args.NavigationType is NavigationType.Pop or NavigationType.PopToRoot)
+            {
+                args.Cancel = true;
+                if (!modal)
+                    completion.TrySetResult(GetDismissedResult());
+            }
+
+            return Task.CompletedTask;
+        }
+
+        if (hostPage is not null)
+            hostPage.Navigating += OnNavigating;
         dialogSheet.PropertyChanged += OnSheetChanged;
         dialogSheet.SheetClosed += OnSheetClosed;
         dialogSheet.DetachedFromVisualTree += OnSheetDetached;
@@ -193,12 +205,16 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         }
         finally
         {
+            if (hostPage is not null)
+                hostPage.Navigating -= OnNavigating;
             dialogSheet.PropertyChanged -= OnSheetChanged;
             dialogSheet.SheetClosed -= OnSheetClosed;
             dialogSheet.DetachedFromVisualTree -= OnSheetDetached;
             dialogSheet.IsExpanded = false;
             dialogSheet.SheetContent = null;
             dialogSheet.Classes.Remove("dialog-surface");
+            if (focusManager?.GetFocusedElement() is null && navigationPage.CurrentPage == hostPage)
+                previousFocus?.Focus();
         }
     }
 
@@ -212,6 +228,20 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         };
 
         NavigationPage.SetHasNavigationBar(page, false);
+        var dismissing = false;
+        var host = TopLevel.GetTopLevel(navigationPage);
+
+        DialogResult GetDismissedResult() => dialog?.GetDismissedResult() ?? new DialogResult(DialogChoice.Dismissed);
+
+        void HandleBack(RoutedEventArgs args)
+        {
+            if (args.Handled || navigationPage.CurrentPage != page || dialogSheet.SheetContent is not null)
+                return;
+
+            args.Handled = true;
+            if (!modal)
+                completion.TrySetResult(GetDismissedResult());
+        }
 
         void OnPopped(object? sender, NavigationEventArgs args)
         {
@@ -220,24 +250,19 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
                 return;
             }
 
-            completion.TrySetResult(dialog?.GetDismissedResult()
-                ?? new DialogResult(confirmOnBackNavigation ? DialogChoice.Positive : DialogChoice.Dismissed));
+            completion.TrySetResult(GetDismissedResult());
         }
 
-        void OnSystemBack(object? sender, RoutedEventArgs args)
-        {
-            if (modal && navigationPage.CurrentPage == page)
-            {
-                args.Handled = true;
-            }
-        }
+        void OnSystemBack(object? sender, RoutedEventArgs args) => HandleBack(args);
 
         Task OnNavigating(NavigatingFromEventArgs args)
         {
-            // Avalonia's edge swipe calls PopAsync. Allow popping once the view model has closed the dialog.
-            if (modal && !completion.Task.IsCompleted && args.NavigationType is NavigationType.Pop or NavigationType.PopToRoot)
+            // Avalonia's edge swipe calls PopAsync. Only the dialog host removes the dialog page.
+            if (!dismissing && args.NavigationType is NavigationType.Pop or NavigationType.PopToRoot)
             {
                 args.Cancel = true;
+                if (!modal && dialogSheet.SheetContent is null)
+                    completion.TrySetResult(GetDismissedResult());
             }
 
             return Task.CompletedTask;
@@ -245,16 +270,8 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
 
         void OnKeyDown(object? sender, KeyEventArgs args)
         {
-            if (args.Key != Key.Escape || navigationPage.CurrentPage != page)
-            {
-                return;
-            }
-
-            args.Handled = true;
-            if (!modal)
-            {
-                completion.TrySetResult(dialog?.GetDismissedResult() ?? default);
-            }
+            if (args.Key == Key.Escape)
+                HandleBack(args);
         }
 
         navigationPage.Popped += OnPopped;
@@ -263,7 +280,6 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
         page.Navigating += OnNavigating;
 
         // A NavigationPage can be hosted without a PageNavigationHost forwarding system Back.
-        var host = modal ? TopLevel.GetTopLevel(navigationPage) : null;
         if (host is not null)
         {
             host.BackRequested += OnSystemBack;
@@ -274,11 +290,17 @@ public class DialogService(NavigationPage navigationPage, DrawerSheet dialogShee
             await navigationPage.PushAsync(page);
             if (!navigationPage.NavigationStack.Contains(page))
             {
-                return dialog?.GetDismissedResult() ?? default;
+                return GetDismissedResult();
             }
 
-            page.Focus();
+            if (host?.FocusManager?.GetFocusedElement() is not Visual focused ||
+                (focused != page && !page.IsVisualAncestorOf(focused)))
+            {
+                page.Focus();
+            }
+
             var result = await completion.Task;
+            dismissing = true;
             await DismissAsync(page);
             return result;
         }

@@ -290,7 +290,7 @@ public partial class DrawerSheet : UserControl
         topLevel = TopLevel.GetTopLevel(this);
         if (topLevel is { } host)
         {
-            host.AddHandler(KeyDownEvent, OnHostKeyDown, RoutingStrategies.Tunnel);
+            host.AddHandler(KeyDownEvent, OnHostKeyDown);
             host.AddHandler(PointerPressedEvent, OnHostPointerPressed, RoutingStrategies.Tunnel);
             host.BackRequested += OnHostBackRequested;
         }
@@ -368,7 +368,9 @@ public partial class DrawerSheet : UserControl
     {
         if (topLevel is { } host)
         {
-            OpenSheets.GetOrCreateValue(host).Add(this);
+            var sheets = OpenSheets.GetOrCreateValue(host);
+            sheets.Remove(this);
+            sheets.Add(this);
         }
 
         if (ResetScrollPosition)
@@ -400,7 +402,6 @@ public partial class DrawerSheet : UserControl
 
     private void CloseSheet()
     {
-        RemoveFromOpenSheets();
         Backdrop.Opacity = 0;
         if (SheetLayer.IsVisible && CloseTransition is { } transition)
         {
@@ -414,6 +415,7 @@ public partial class DrawerSheet : UserControl
 
     private void FinishClosing()
     {
+        RemoveFromOpenSheets();
         SheetLayer.IsVisible = false;
         SheetClosed?.Invoke(this, EventArgs.Empty);
     }
@@ -486,10 +488,8 @@ public partial class DrawerSheet : UserControl
 
     private void OnHostKeyDown(object? sender, KeyEventArgs e)
     {
-        if (!e.Handled && e.Key == Key.Escape && CanHandleDismissal() && !IsModal)
-        {
-            Dismiss(e);
-        }
+        if (e.Key == Key.Escape)
+            OnHostBackRequested(sender, e);
     }
 
     private void OnHostBackRequested(object? sender, RoutedEventArgs e)
@@ -499,9 +499,9 @@ public partial class DrawerSheet : UserControl
             return;
         }
 
-        if (IsModal)
+        if (IsModal || !IsExpanded)
         {
-            // Keep system Back from navigating away while a modal sheet is open.
+            // Keep dismissal from reaching the page or a lower sheet.
             e.Handled = true;
             return;
         }
@@ -511,7 +511,7 @@ public partial class DrawerSheet : UserControl
 
     private void OnHostPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        if (!e.Handled && CanHandleDismissal() && !IsModal &&
+        if (!e.Handled && IsExpanded && CanHandleDismissal() && !IsModal &&
             (e.Pointer.Type == PointerType.Touch || e.GetCurrentPoint(this).Properties.IsLeftButtonPressed) &&
             e.Source is Visual source && !IsInsideSheet(source) &&
             source.FindAncestorOfType<RootView>()?.IsInSnackbar(source) != true)
@@ -522,7 +522,7 @@ public partial class DrawerSheet : UserControl
 
     private bool CanHandleDismissal()
     {
-        return IsExpanded && IsEffectivelyVisible &&
+        return IsEffectivelyVisible &&
             topLevel is { } host && OpenSheets.TryGetValue(host, out var sheets) &&
             ReferenceEquals(sheets.FindLast(sheet => sheet.IsEffectivelyVisible), this);
     }

@@ -5,10 +5,13 @@ public sealed class DialogBuilder
 {
     internal DialogBuilder() { }
 
-    internal string? PositiveLabel { get; private set; }
-    internal string? NegativeLabel { get; private set; }
-    internal string? NeutralLabel { get; private set; }
+    internal string? ConfirmLabel { get; private set; }
+    internal string? CancelLabel { get; private set; }
+    internal string? AlternativeLabel { get; private set; }
     internal string? InitialInput { get; private set; }
+
+    /// <summary>Gets or sets whether Enter invokes the dialog's confirmation action. Defaults to true.</summary>
+    public bool EnterToConfirm { get; set; } = true;
 
     internal string? MessageText { get; private set; }
     internal (Type Type, Func<object> Create, IDialogViewModel ViewModel)? Body { get; private set; }
@@ -34,27 +37,27 @@ public sealed class DialogBuilder
         return this;
     }
 
-    /// <summary>Sets the label of the primary action and makes it the default button.</summary>
-    public DialogBuilder Positive(string label)
+    /// <summary>Sets the label of the confirmation action.</summary>
+    public DialogBuilder Confirm(string label)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
-        PositiveLabel = label;
+        ConfirmLabel = label;
         return this;
     }
 
-    /// <summary>Sets the label of the secondary action.</summary>
-    public DialogBuilder Negative(string label)
+    /// <summary>Adds an optional cancel action. Configure a confirmation action as well.</summary>
+    public DialogBuilder Cancel(string label)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
-        NegativeLabel = label;
+        CancelLabel = label;
         return this;
     }
 
-    /// <summary>Sets the label of the additional action.</summary>
-    public DialogBuilder Neutral(string label)
+    /// <summary>Adds an optional alternative action. Configure a confirmation action as well.</summary>
+    public DialogBuilder Alternative(string label)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(label);
-        NeutralLabel = label;
+        AlternativeLabel = label;
         return this;
     }
 
