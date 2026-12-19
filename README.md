@@ -29,6 +29,8 @@ A (hopefully) growing collection of small, narrow-focused, **reusable UI buildin
 
 See the [Wiki](https://github.com/okisioli/teacups-ui/wiki) for package documentation and usage examples.
 
+Avalonia uses drawer sheets for standard dialogs by default. Pass `DialogPresentation.Platform` as the fourth argument to its `DialogService` constructor to use an owned desktop window or a full-screen page in a single-view app.
+
 ## Demos
 
 - [WPF Controls](demo/Okisioli.Teacups.UI.Demo.WPF)
