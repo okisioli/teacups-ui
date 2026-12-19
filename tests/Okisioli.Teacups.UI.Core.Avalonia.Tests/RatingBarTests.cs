@@ -259,10 +259,8 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
             Assert.True(Assert.IsType<RatingBarStar>(stars[3].Content).IsPreviewed);
             Assert.Equal(3, source.Tag);
 
-            var move = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
             Point destination = GetStarCenter(stars[1], window);
-            rating.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, rating, pointer, window, destination,
-                1, move, KeyModifiers.None));
+            MovePointer(rating, window, pointer, destination);
             Assert.True(Assert.IsType<RatingBarStar>(stars[2].Content).IsDimmed);
             Assert.False(Assert.IsType<RatingBarStar>(stars[3].Content).IsPreviewed);
             Assert.Equal(3, source.Tag);
@@ -272,6 +270,53 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
             Assert.Null(pointer.Captured);
             Assert.Equal(2, source.Tag);
             AssertSelection(stars, 2);
+        }, rating);
+
+        return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData(PointerType.Mouse, 0)]
+    [InlineData(PointerType.Mouse, 4)]
+    [InlineData(PointerType.Mouse, 5)]
+    [InlineData(PointerType.Touch, 0)]
+    [InlineData(PointerType.Touch, 4)]
+    [InlineData(PointerType.Touch, 5)]
+    public Task PointerDrag_OutsideRatingBar_CommitsPreviewOnRelease(PointerType pointerType, int expected) => uiThread.RunAsync(() =>
+    {
+        var rating = new RatingBar { Value = 2 };
+        WithRatings(window =>
+        {
+            var stars = GetStars(rating);
+            var pointer = new Pointer(1, pointerType, true);
+            var originalCursor = rating.Cursor;
+            PressStar(stars[2], window, pointer);
+
+            Point destination = expected switch
+            {
+                0 => GetStarCenter(stars[0], window) + new Vector(-60, -60),
+                5 => GetStarCenter(stars[4], window) + new Vector(60, -60),
+                _ => GetStarCenter(stars[3], window) + new Vector(0, 60),
+            };
+            MovePointer(rating, window, pointer, destination);
+            AssertSelection(stars, 2);
+            if (pointerType == PointerType.Mouse)
+            {
+                Assert.Equal("Hand", rating.Cursor?.ToString());
+            }
+
+            for (int index = 0; index < stars.Length; index++)
+            {
+                int number = index + 1;
+                var star = Assert.IsType<RatingBarStar>(stars[index].Content);
+                Assert.Equal(number > 2 && number <= expected, star.IsPreviewed);
+                Assert.Equal(number <= 2 && number > expected, star.IsDimmed);
+            }
+
+            ReleasePointer(rating, window, pointer, destination);
+            AssertSelection(stars, expected);
+            Assert.Null(pointer.Captured);
+            Assert.Same(originalCursor, rating.Cursor);
         }, rating);
 
         return Task.CompletedTask;
@@ -366,6 +411,13 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
         var press = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
         star.RaiseEvent(new PointerPressedEventArgs(star, pointer, window, GetStarCenter(star, window), 0,
             press, KeyModifiers.None));
+    }
+
+    private static void MovePointer(RatingBar rating, Window window, Pointer pointer, Point position)
+    {
+        var move = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
+        rating.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, rating, pointer, window, position,
+            1, move, KeyModifiers.None));
     }
 
     private static void ReleasePointer(RatingBar rating, Window window, Pointer pointer, Point position)

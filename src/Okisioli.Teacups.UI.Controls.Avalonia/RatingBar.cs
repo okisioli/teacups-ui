@@ -1,6 +1,7 @@
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
+using Avalonia.Controls.Metadata;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
@@ -20,6 +21,7 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 /// <see cref="Panel"/> named <c>PART_Stars</c>. The bar populates it with radio buttons,
 /// each with a <see cref="RatingBarStar"/> as its content.
 /// </remarks>
+[PseudoClasses(":dragging")]
 public sealed class RatingBar : TemplatedControl
 {
     private const int MinimumMaxValue = 3;
@@ -58,7 +60,7 @@ public sealed class RatingBar : TemplatedControl
     private Panel? starsPanel;
     private IPointer? activePointer;
     private int pressedStar;
-    private int previewStar;
+    private int? previewStar;
 
     /// <summary>
     /// Gets or sets the number of rating options. The default is five, with a range of three to ten.
@@ -134,7 +136,7 @@ public sealed class RatingBar : TemplatedControl
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
-        EndPointerSelection(0);
+        EndPointerSelection();
 
         foreach (var star in stars)
         {
@@ -149,7 +151,7 @@ public sealed class RatingBar : TemplatedControl
 
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        EndPointerSelection(0);
+        EndPointerSelection();
         base.OnDetachedFromVisualTree(e);
     }
 
@@ -172,7 +174,7 @@ public sealed class RatingBar : TemplatedControl
         }
         else if (change.Property == IsEffectivelyEnabledProperty && !IsEffectivelyEnabled)
         {
-            EndPointerSelection(0);
+            EndPointerSelection();
         }
         else if (change.Property == ValueProperty || change.Property == StarGeometryProperty ||
                  change.Property == StarBrushProperty || change.Property == TintBorderProperty ||
@@ -203,7 +205,7 @@ public sealed class RatingBar : TemplatedControl
 
         if (previewStar > MaxValue)
         {
-            previewStar = 0;
+            previewStar = activePointer is null ? null : MaxValue;
         }
 
         while (stars.Count > MaxValue)
@@ -243,6 +245,7 @@ public sealed class RatingBar : TemplatedControl
             activePointer = e.Pointer;
             pressedStar = number;
             star.Focus(NavigationMethod.Pointer);
+            PseudoClasses.Set(":dragging", e.Pointer.Type == PointerType.Mouse);
             e.Pointer.Capture(this);
             SetPreviewStar(number);
         }
@@ -260,7 +263,7 @@ public sealed class RatingBar : TemplatedControl
 
         e.PreventGestureRecognition();
         e.Handled = true;
-        int number = GetStarAtPointer(e);
+        int number = GetDragPreview(e);
         if (number != pressedStar)
         {
             pressedStar = 0;
@@ -280,15 +283,15 @@ public sealed class RatingBar : TemplatedControl
 
         e.PreventGestureRecognition();
         e.Handled = true;
-        int number = GetStarAtPointer(e);
+        int number = previewStar.GetValueOrDefault();
         if (number > 0)
         {
             stars[number - 1].Focus(NavigationMethod.Pointer);
-            int rating = AllowClear && number == Value && number == pressedStar ? 0 : number;
-            SetCurrentValue(ValueProperty, rating);
         }
 
-        EndPointerSelection(e.Pointer.Type == PointerType.Mouse ? number : 0);
+        int rating = AllowClear && number == Value && number == pressedStar ? 0 : number;
+        EndPointerSelection(e.Pointer.Type == PointerType.Mouse ? GetStarAtPointer(e) : null);
+        SetCurrentValue(ValueProperty, rating);
     }
 
     protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
@@ -296,11 +299,44 @@ public sealed class RatingBar : TemplatedControl
         base.OnPointerCaptureLost(e);
         if (e.Pointer == activePointer)
         {
-            EndPointerSelection(0);
+            EndPointerSelection();
         }
     }
 
-    private int GetStarAtPointer(PointerEventArgs e)
+    private int GetDragPreview(PointerEventArgs e)
+    {
+        Point position = e.GetPosition(starsPanel);
+        double left = double.PositiveInfinity;
+        double right = double.NegativeInfinity;
+        double nearestRowDistance = double.PositiveInfinity;
+        double nearestStarDistance = double.PositiveInfinity;
+        int nearestStar = 0;
+
+        // Pick the nearest row first so horizontal movement still works above or below the stars.
+        for (int index = 0; index < stars.Count; index++)
+        {
+            Rect bounds = stars[index].Bounds;
+            left = Math.Min(left, bounds.X);
+            right = Math.Max(right, bounds.Right);
+            double rowDistance = Math.Max(0, Math.Max(bounds.Y - position.Y, position.Y - bounds.Bottom));
+            double starDistance = Math.Max(0, Math.Max(bounds.X - position.X, position.X - bounds.Right));
+            if (rowDistance < nearestRowDistance || (rowDistance == nearestRowDistance && starDistance < nearestStarDistance))
+            {
+                nearestRowDistance = rowDistance;
+                nearestStarDistance = starDistance;
+                nearestStar = index + 1;
+            }
+        }
+
+        if (position.X < left)
+        {
+            return 0;
+        }
+
+        return position.X >= right ? MaxValue : nearestStar;
+    }
+
+    private int? GetStarAtPointer(PointerEventArgs e)
     {
         for (int index = 0; index < stars.Count; index++)
         {
@@ -312,14 +348,15 @@ public sealed class RatingBar : TemplatedControl
             }
         }
 
-        return 0;
+        return null;
     }
 
-    private void EndPointerSelection(int nextPreviewStar)
+    private void EndPointerSelection(int? nextPreviewStar = null)
     {
         var pointer = activePointer;
         activePointer = null;
         pressedStar = 0;
+        PseudoClasses.Set(":dragging", false);
         if (pointer?.Captured == this)
         {
             pointer.Capture(null);
@@ -328,7 +365,7 @@ public sealed class RatingBar : TemplatedControl
         SetPreviewStar(nextPreviewStar);
     }
 
-    private void SetPreviewStar(int number)
+    private void SetPreviewStar(int? number)
     {
         if (previewStar != number)
         {
@@ -349,7 +386,7 @@ public sealed class RatingBar : TemplatedControl
             star.SetCurrentValue(ToggleButton.IsCheckedProperty, number == value);
             star.SetCurrentValue(ContentControl.ContentTemplateProperty, StarTemplate);
             bool previewed = !filled && number <= previewStar;
-            bool dimmed = filled && previewStar > 0 && number > previewStar;
+            bool dimmed = filled && number > previewStar;
             star.SetCurrentValue(ContentControl.ContentProperty, new RatingBarStar(
                 number, filled, StarGeometry, StarBrush, previewed, dimmed,
                 TintBorder && !filled && !previewed) { FillPreviewedStars = fillPreviewedStars });
@@ -382,7 +419,7 @@ public sealed class RatingBar : TemplatedControl
             base.OnPointerExited(e);
             if (owner.activePointer is null && owner.previewStar == number && e.Pointer.Type == PointerType.Mouse)
             {
-                owner.SetPreviewStar(0);
+                owner.SetPreviewStar(null);
             }
         }
 

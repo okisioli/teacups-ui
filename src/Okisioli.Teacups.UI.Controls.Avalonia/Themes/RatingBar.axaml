@@ -78,5 +78,8 @@
         </WrapPanel>
       </ControlTemplate>
     </Setter>
+    <Style Selector="^:dragging">
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
   </ControlTheme>
 </ResourceDictionary>
