@@ -39,10 +39,10 @@
             <WrapPanel HorizontalAlignment="Right">
                 <Button Style="{StaticResource DialogAction}" Content="{Binding AlternativeLabel}"
                         Visibility="{Binding HasAlternative, Converter={StaticResource BooleanToVisibility}}"
-                        Tag="{x:Static core:DialogChoice.Alternative}" Click="Choose" />
+                        Tag="{x:Static core:DialogChoice.Alternative}" PreviewKeyDown="ConfirmOnEnter" Click="Choose" />
                 <Button Style="{StaticResource DialogAction}" Content="{Binding CancelLabel}"
                         Visibility="{Binding HasCancel, Converter={StaticResource BooleanToVisibility}}"
-                        Tag="{x:Static core:DialogChoice.Cancel}" Click="Choose" />
+                        Tag="{x:Static core:DialogChoice.Cancel}" PreviewKeyDown="ConfirmOnEnter" Click="Choose" />
                 <Button Style="{StaticResource DialogAction}" Content="{Binding ConfirmLabel}"
                         Tag="{x:Static core:DialogChoice.Confirm}" IsDefault="{Binding EnterToConfirm}" Click="Choose" />
             </WrapPanel>

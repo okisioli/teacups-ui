@@ -61,6 +61,18 @@ public sealed class DialogServiceTests
                         return;
                     }
 
+                    if (choice == DialogChoice.Confirm && withInput)
+                    {
+                        var cancel = Assert.Single(buttons, button => Equals(button.Tag, DialogChoice.Cancel));
+                        var enter = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, Key.Enter)
+                        {
+                            RoutedEvent = Keyboard.PreviewKeyDownEvent
+                        };
+                        cancel.RaiseEvent(enter);
+                        Assert.True(enter.Handled);
+                        return;
+                    }
+
                     var label = choice switch
                     {
                         DialogChoice.Cancel => "Cancel",

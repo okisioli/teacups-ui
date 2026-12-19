@@ -258,9 +258,10 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public Task ShowDialogAsync_DrawerEnter_RespectsPerDialogSetting(bool enterToConfirm)
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    public Task ShowDialogAsync_DrawerEnter_RespectsPerDialogSetting(bool enterToConfirm, bool fromCancel)
     {
         return uiThread.RunAsync(async () =>
         {
@@ -274,18 +275,21 @@ public sealed class DialogServiceTests(AvaloniaUiThread uiThread)
                 var viewModel = new TestViewModel();
                 var result = service.ShowDialogAsync("Dialog", dialog =>
                 {
-                    dialog.View<TestViewModel, AlternateDialogView>(viewModel);
+                    dialog.View<TestViewModel, AlternateDialogView>(viewModel).Confirm("Apply").Cancel("Cancel");
                     dialog.EnterToConfirm = enterToConfirm;
                 });
 
                 window.UpdateLayout();
                 await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
                 var body = GetBody<AlternateDialogView>(root.DialogSheet);
-                Assert.Equal(enterToConfirm, RaiseKey(body, Key.Enter).Handled);
+                var view = Assert.IsType<BuiltInDialogView>(root.DialogSheet.SheetContent);
+                var source = fromCancel
+                    ? Assert.Single(view.GetVisualDescendants().OfType<Button>(), button => Equals(button.Tag, DialogChoice.Cancel))
+                    : (InputElement)body;
+                Assert.Equal(enterToConfirm, RaiseKey(source, Key.Enter).Handled);
                 if (!enterToConfirm)
                 {
                     Assert.False(result.IsCompleted);
-                    var view = Assert.IsType<BuiltInDialogView>(root.DialogSheet.SheetContent);
                     var confirm = Assert.Single(view.GetVisualDescendants().OfType<Button>(),
                         button => Equals(button.Tag, DialogChoice.Confirm));
                     confirm.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));

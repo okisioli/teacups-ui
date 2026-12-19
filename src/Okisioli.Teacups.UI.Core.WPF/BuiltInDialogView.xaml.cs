@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Threading;
 
 namespace Okisioli.Teacups.UI.Core.WPF;
@@ -23,6 +24,15 @@ internal sealed partial class BuiltInDialogView : UserControl
                 Focus();
             }
         }, DispatcherPriority.Input);
+    }
+
+    private void ConfirmOnEnter(object sender, KeyEventArgs args)
+    {
+        if (args.Key == Key.Enter && DataContext is BuiltInDialog { EnterToConfirm: true } dialog)
+        {
+            args.Handled = true;
+            dialog.Choose(DialogChoice.Confirm);
+        }
     }
 
     private void Choose(object sender, RoutedEventArgs args)

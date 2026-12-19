@@ -12,6 +12,7 @@ internal sealed partial class BuiltInDialogView : UserControl
     public BuiltInDialogView()
     {
         InitializeComponent();
+        AddHandler(KeyDownEvent, OnActionKeyDown, RoutingStrategies.Tunnel);
 
         if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
         {
@@ -23,6 +24,17 @@ internal sealed partial class BuiltInDialogView : UserControl
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
+        ConfirmOnEnter(e);
+    }
+
+    private void OnActionKeyDown(object? sender, KeyEventArgs e)
+    {
+        if (e.Source is Button button && Actions.Children.Contains(button))
+            ConfirmOnEnter(e);
+    }
+
+    private void ConfirmOnEnter(KeyEventArgs e)
+    {
         if (!e.Handled && e.Key == Key.Enter && DataContext is BuiltInDialog { EnterToConfirm: true } dialog)
         {
             e.Handled = true;
