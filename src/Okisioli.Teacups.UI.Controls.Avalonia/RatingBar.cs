@@ -7,6 +7,7 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
+using Avalonia.VisualTree;
 
 namespace Okisioli.Teacups.UI.Controls.Avalonia;
 
@@ -55,7 +56,9 @@ public sealed class RatingBar : TemplatedControl
 
     private readonly List<RadioButton> stars = [];
     private Panel? starsPanel;
-    private int hoveredStar;
+    private IPointer? activePointer;
+    private int pressedStar;
+    private int previewStar;
 
     /// <summary>
     /// Gets or sets the number of rating options. The default is five, with a range of three to ten.
@@ -102,7 +105,7 @@ public sealed class RatingBar : TemplatedControl
     }
 
     /// <summary>
-    /// Gets or sets whether the default template shows stars that would be added on click with a
+    /// Gets or sets whether the default template shows stars that would be added with a
     /// translucent fill and stars that would be removed with an outline. Defaults to true.
     /// When false, additions use an outline and removals use a translucent fill.
     /// </summary>
@@ -131,6 +134,7 @@ public sealed class RatingBar : TemplatedControl
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
     {
         base.OnApplyTemplate(e);
+        EndPointerSelection(0);
 
         foreach (var star in stars)
         {
@@ -139,9 +143,14 @@ public sealed class RatingBar : TemplatedControl
         }
 
         stars.Clear();
-        hoveredStar = 0;
         starsPanel = e.NameScope.Find<Panel>("PART_Stars");
         UpdateStarCount();
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        EndPointerSelection(0);
+        base.OnDetachedFromVisualTree(e);
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -163,7 +172,7 @@ public sealed class RatingBar : TemplatedControl
         }
         else if (change.Property == IsEffectivelyEnabledProperty && !IsEffectivelyEnabled)
         {
-            SetHoveredStar(0);
+            EndPointerSelection(0);
         }
         else if (change.Property == ValueProperty || change.Property == StarGeometryProperty ||
                  change.Property == StarBrushProperty || change.Property == TintBorderProperty ||
@@ -192,9 +201,9 @@ public sealed class RatingBar : TemplatedControl
             return;
         }
 
-        if (hoveredStar > MaxValue)
+        if (previewStar > MaxValue)
         {
-            hoveredStar = 0;
+            previewStar = 0;
         }
 
         while (stars.Count > MaxValue)
@@ -218,11 +227,112 @@ public sealed class RatingBar : TemplatedControl
         UpdateStars();
     }
 
-    private void SetHoveredStar(int number)
+    private bool TryBeginPointerSelection(StarButton star, int number, PointerPressedEventArgs e)
     {
-        if (hoveredStar != number)
+        if (!star.IsEffectivelyEnabled || (e.Pointer.Type != PointerType.Touch &&
+            (e.Pointer.Type != PointerType.Mouse ||
+             e.GetCurrentPoint(star).Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonPressed)))
         {
-            hoveredStar = number;
+            return false;
+        }
+
+        e.PreventGestureRecognition();
+        e.Handled = true;
+        if (activePointer is null)
+        {
+            activePointer = e.Pointer;
+            pressedStar = number;
+            star.Focus(NavigationMethod.Pointer);
+            e.Pointer.Capture(this);
+            SetPreviewStar(number);
+        }
+
+        return true;
+    }
+
+    protected override void OnPointerMoved(PointerEventArgs e)
+    {
+        base.OnPointerMoved(e);
+        if (e.Pointer != activePointer)
+        {
+            return;
+        }
+
+        e.PreventGestureRecognition();
+        e.Handled = true;
+        int number = GetStarAtPointer(e);
+        if (number != pressedStar)
+        {
+            pressedStar = 0;
+        }
+
+        SetPreviewStar(number);
+    }
+
+    protected override void OnPointerReleased(PointerReleasedEventArgs e)
+    {
+        base.OnPointerReleased(e);
+        if (e.Pointer != activePointer || (e.Pointer.Type == PointerType.Mouse &&
+            e.GetCurrentPoint(this).Properties.PointerUpdateKind != PointerUpdateKind.LeftButtonReleased))
+        {
+            return;
+        }
+
+        e.PreventGestureRecognition();
+        e.Handled = true;
+        int number = GetStarAtPointer(e);
+        if (number > 0)
+        {
+            stars[number - 1].Focus(NavigationMethod.Pointer);
+            int rating = AllowClear && number == Value && number == pressedStar ? 0 : number;
+            SetCurrentValue(ValueProperty, rating);
+        }
+
+        EndPointerSelection(e.Pointer.Type == PointerType.Mouse ? number : 0);
+    }
+
+    protected override void OnPointerCaptureLost(PointerCaptureLostEventArgs e)
+    {
+        base.OnPointerCaptureLost(e);
+        if (e.Pointer == activePointer)
+        {
+            EndPointerSelection(0);
+        }
+    }
+
+    private int GetStarAtPointer(PointerEventArgs e)
+    {
+        for (int index = 0; index < stars.Count; index++)
+        {
+            var star = stars[index];
+            if (star.IsEffectivelyEnabled && star.IsEffectivelyVisible &&
+                new Rect(star.Bounds.Size).Contains(e.GetPosition(star)))
+            {
+                return index + 1;
+            }
+        }
+
+        return 0;
+    }
+
+    private void EndPointerSelection(int nextPreviewStar)
+    {
+        var pointer = activePointer;
+        activePointer = null;
+        pressedStar = 0;
+        if (pointer?.Captured == this)
+        {
+            pointer.Capture(null);
+        }
+
+        SetPreviewStar(nextPreviewStar);
+    }
+
+    private void SetPreviewStar(int number)
+    {
+        if (previewStar != number)
+        {
+            previewStar = number;
             UpdateStars();
         }
     }
@@ -238,8 +348,8 @@ public sealed class RatingBar : TemplatedControl
             bool filled = number <= value;
             star.SetCurrentValue(ToggleButton.IsCheckedProperty, number == value);
             star.SetCurrentValue(ContentControl.ContentTemplateProperty, StarTemplate);
-            bool previewed = !filled && number <= hoveredStar;
-            bool dimmed = filled && hoveredStar > 0 && number > hoveredStar;
+            bool previewed = !filled && number <= previewStar;
+            bool dimmed = filled && previewStar > 0 && number > previewStar;
             star.SetCurrentValue(ContentControl.ContentProperty, new RatingBarStar(
                 number, filled, StarGeometry, StarBrush, previewed, dimmed,
                 TintBorder && !filled && !previewed) { FillPreviewedStars = fillPreviewedStars });
@@ -250,21 +360,29 @@ public sealed class RatingBar : TemplatedControl
     {
         protected override Type StyleKeyOverride => typeof(RadioButton);
 
+        protected override void OnPointerPressed(PointerPressedEventArgs e)
+        {
+            if (!owner.TryBeginPointerSelection(this, number, e))
+            {
+                base.OnPointerPressed(e);
+            }
+        }
+
         protected override void OnPointerEntered(PointerEventArgs e)
         {
             base.OnPointerEntered(e);
-            if (IsEffectivelyEnabled && e.Pointer.Type == PointerType.Mouse)
+            if (IsEffectivelyEnabled && owner.activePointer is null && e.Pointer.Type == PointerType.Mouse)
             {
-                owner.SetHoveredStar(number);
+                owner.SetPreviewStar(number);
             }
         }
 
         protected override void OnPointerExited(PointerEventArgs e)
         {
             base.OnPointerExited(e);
-            if (owner.hoveredStar == number && e.Pointer.Type == PointerType.Mouse)
+            if (owner.activePointer is null && owner.previewStar == number && e.Pointer.Type == PointerType.Mouse)
             {
-                owner.SetHoveredStar(0);
+                owner.SetPreviewStar(0);
             }
         }
 

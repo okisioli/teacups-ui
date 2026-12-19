@@ -3,7 +3,7 @@
     <PackageId>Okisioli.Teacups.UI.Controls.Avalonia</PackageId>
     <Version>0.26.0</Version>
     <Description>Reusable Avalonia control styles for Okisioli.Teacups applications.</Description>
-    <PackageReleaseNotes>Adds RatingBar with configurable star count, optional click-to-clear, and customizable star visuals. Hover previews additions with a translucent fill and removals with an outline by default. Set FillPreviewedStars to false to swap the two styles.</PackageReleaseNotes>
+    <PackageReleaseNotes>Adds RatingBar with configurable star count, optional click-to-clear, and customizable star visuals. Hover or drag with a mouse or finger to preview the rating, then release to apply it. Set FillPreviewedStars to false to swap the hover and drag preview styles.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
