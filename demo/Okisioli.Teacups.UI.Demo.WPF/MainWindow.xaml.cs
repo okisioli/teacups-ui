@@ -17,7 +17,7 @@ public partial class MainWindow : Window
     private async void OnShowDialogClick(object sender, RoutedEventArgs args)
     {
         var result = await dialogService.ShowDialogAsync("Custom dialog", dialog => dialog
-            .View<DialogViewModel, DialogView>(new DialogViewModel()).Positive("Confirm").Negative("Cancel"),
+            .View<DialogViewModel, DialogView>(new DialogViewModel()).Confirm("Confirm").Cancel("Cancel"),
             modal: ModalDialog.IsChecked == true);
         DialogResultText.Text = result.Choice.ToString();
     }
@@ -25,7 +25,7 @@ public partial class MainWindow : Window
     private async void OnShowInputDialogClick(object sender, RoutedEventArgs args)
     {
         var result = await dialogService.ShowDialogAsync("Rename project", dialog => dialog.Message("Enter a new project name.")
-            .WithInput("Sample project").Positive("Rename").Negative("Cancel"),
+            .WithInput("Sample project").Confirm("Rename").Cancel("Cancel"),
             modal: ModalDialog.IsChecked == true);
         DialogResultText.Text = result.InputText is { } text
             ? $"{result.Choice} · Entered text: \"{text}\""

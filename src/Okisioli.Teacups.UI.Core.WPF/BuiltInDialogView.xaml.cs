@@ -8,16 +8,20 @@ internal sealed partial class BuiltInDialogView : UserControl
 {
     public BuiltInDialogView() => InitializeComponent();
 
-    private void FocusInput(object sender, RoutedEventArgs args)
+    private void FocusDialog(object sender, RoutedEventArgs args)
     {
         // WPF can reset the selection while the dialog is loading and taking focus.
         _ = Dispatcher.InvokeAsync(() =>
         {
-            if (!Input.IsVisible)
-                return;
-
-            Input.Focus();
-            Input.SelectAll();
+            if (Input.IsVisible)
+            {
+                Input.Focus();
+                Input.SelectAll();
+            }
+            else if (!BodyHost.IsKeyboardFocusWithin)
+            {
+                Focus();
+            }
         }, DispatcherPriority.Input);
     }
 
