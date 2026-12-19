@@ -17,6 +17,7 @@ internal sealed partial class BuiltInDialogView : UserControl
         if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
         {
             Actions.UseSplitLayout = true;
+            Actions.Classes.Add("split-actions");
             Actions.HorizontalAlignment = HorizontalAlignment.Stretch;
         }
     }

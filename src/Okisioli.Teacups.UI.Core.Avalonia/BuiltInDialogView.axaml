@@ -12,13 +12,15 @@
             <Setter Property="HorizontalContentAlignment" Value="Center" />
             <Setter Property="MinWidth" Value="72" />
             <Setter Property="MaxWidth" Value="420" />
-            <Setter Property="Margin" Value="4" />
             <Setter Property="Padding" Value="12,4" />
             <Setter Property="ContentTemplate">
                 <DataTemplate x:DataType="x:String">
                     <TextBlock Text="{Binding .}" TextWrapping="Wrap" />
                 </DataTemplate>
             </Setter>
+        </Style>
+        <Style Selector=".split-actions > Button.dialog-action">
+            <Setter Property="Margin" Value="4" />
         </Style>
     </UserControl.Styles>
     <StackPanel Margin="20" MinWidth="240" MaxWidth="440" Spacing="12">
@@ -30,7 +32,8 @@
                  IsVisible="{Binding HasInput}" />
         <ContentControl x:Name="BodyHost" IsVisible="{Binding HasBody}"
                         HorizontalContentAlignment="Stretch" />
-        <local:DialogActionPanel x:Name="Actions" HorizontalAlignment="Right">
+        <local:DialogActionPanel x:Name="Actions" HorizontalAlignment="Right"
+                                 ItemsAlignment="End" ItemSpacing="8" LineSpacing="8">
             <Button Classes="dialog-action" Content="{Binding AlternativeLabel}" IsVisible="{Binding HasAlternative}"
                     Tag="{x:Static core:DialogChoice.Alternative}" Click="Choose" />
             <Button Classes="dialog-action" Content="{Binding CancelLabel}" IsVisible="{Binding HasCancel}"
