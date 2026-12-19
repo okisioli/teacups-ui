@@ -2,6 +2,7 @@
              xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:core="using:Okisioli.Teacups.UI.Core"
+             xmlns:local="using:Okisioli.Teacups.UI.Core.Avalonia"
              x:DataType="core:BuiltInDialog"
              x:CompileBindings="True"
              Loaded="FocusInput">
@@ -28,13 +29,13 @@
                  IsVisible="{Binding HasInput}" />
         <ContentControl x:Name="BodyHost" IsVisible="{Binding HasBody}"
                         HorizontalContentAlignment="Stretch" />
-        <WrapPanel HorizontalAlignment="Right">
+        <local:DialogActionPanel x:Name="Actions" HorizontalAlignment="Right">
             <Button Classes="dialog-action" Content="{Binding NeutralLabel}" IsVisible="{Binding HasNeutral}"
                     Tag="{x:Static core:DialogChoice.Neutral}" Click="Choose" />
             <Button Classes="dialog-action" Content="{Binding NegativeLabel}" IsVisible="{Binding HasNegative}"
                     Tag="{x:Static core:DialogChoice.Negative}" Click="Choose" />
             <Button Classes="dialog-action" Content="{Binding PositiveLabel}" IsVisible="{Binding HasPositive}"
                     Tag="{x:Static core:DialogChoice.Positive}" IsDefault="True" Click="Choose" />
-        </WrapPanel>
+        </local:DialogActionPanel>
     </StackPanel>
 </UserControl>
