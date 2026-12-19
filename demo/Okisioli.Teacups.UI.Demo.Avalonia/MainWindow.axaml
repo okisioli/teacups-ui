@@ -308,8 +308,8 @@
         <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                    TextWrapping="Wrap"
                    Text="Open a centered or full-screen dialog." />
-        <CheckBox x:Name="FullScreenDialog" Content="Full screen" />
-        <CheckBox x:Name="ModalDialog" Content="Modal" IsEnabled="{Binding !#FullScreenDialog.IsChecked}" />
+        <CheckBox x:Name="FullScreenDialog" Content="Full screen (custom dialog)" />
+        <CheckBox x:Name="ModalDialog" Content="Modal" />
         <Button HorizontalAlignment="Left" Content="Show custom dialog"
                 IsEnabled="{Binding CanShowDialog}" Click="OnShowDialogClick" />
         <WrapPanel>
