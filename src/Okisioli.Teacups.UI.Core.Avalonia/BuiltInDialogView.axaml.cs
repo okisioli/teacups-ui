@@ -1,11 +1,22 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Layout;
 
 namespace Okisioli.Teacups.UI.Core.Avalonia;
 
 internal sealed partial class BuiltInDialogView : UserControl
 {
-    public BuiltInDialogView() => InitializeComponent();
+    public BuiltInDialogView()
+    {
+        InitializeComponent();
+
+        if (OperatingSystem.IsAndroid() || OperatingSystem.IsIOS())
+        {
+            Actions.UseSplitLayout = true;
+            Actions.Classes.Add("split-actions");
+            Actions.HorizontalAlignment = HorizontalAlignment.Stretch;
+        }
+    }
 
     private void FocusInput(object? sender, RoutedEventArgs args)
     {

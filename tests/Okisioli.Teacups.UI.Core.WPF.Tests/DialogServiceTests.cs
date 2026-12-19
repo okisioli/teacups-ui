@@ -54,6 +54,13 @@ public sealed class DialogServiceTests
                     var buttons = FindDescendants<Button>(view)
                         .Where(button => button.Visibility == Visibility.Visible).ToArray();
                     Assert.Equal(withInput ? 3 : 1, buttons.Length);
+                    if (withInput)
+                    {
+                        var inputRight = input.TranslatePoint(new Point(input.ActualWidth, 0), view).X;
+                        var buttonRight = buttons.Max(button =>
+                            button.TranslatePoint(new Point(button.ActualWidth, 0), view).X);
+                        Assert.Equal(inputRight, buttonRight, precision: 3);
+                    }
                     if (choice == DialogChoice.Dismissed)
                     {
                         window.Close();

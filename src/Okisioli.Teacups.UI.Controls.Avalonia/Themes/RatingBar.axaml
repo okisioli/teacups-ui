@@ -1,0 +1,75 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:Okisioli.Teacups.UI.Controls.Avalonia">
+  <ControlTheme x:Key="RatingBarStarButton" TargetType="RadioButton">
+    <Setter Property="MinWidth" Value="44" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Cursor" Value="Hand" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="FocusTarget"
+                Background="Transparent"
+                BorderThickness="1"
+                CornerRadius="4"
+                Padding="4">
+          <ContentPresenter x:Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            IsHitTestVisible="False" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:focus-visible /template/ Border#FocusTarget">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type local:RatingBar}" TargetType="local:RatingBar">
+    <Setter Property="StarBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Setter Property="StarGeometry" Value="M 12,1 L 15.4,8 23,9.1 17.5,14.4 18.8,22 12,18.4 5.2,22 6.5,14.4 1,9.1 8.6,8 Z" />
+    <Setter Property="StarTemplate">
+      <DataTemplate x:DataType="local:RatingBarStar">
+        <Path Width="24" Height="24"
+              Stretch="Uniform"
+              StrokeJoin="Round"
+              Data="{Binding Geometry}"
+              StrokeThickness="1.5"
+              Classes.filled="{Binding IsFilled}"
+              Classes.previewed="{Binding IsPreviewed}"
+              Classes.dimmed="{Binding IsDimmed}"
+              Classes.tinted="{Binding IsBorderTinted}">
+          <Path.Styles>
+            <Style Selector="Path">
+              <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            </Style>
+            <Style Selector="Path.filled, Path.previewed, Path.tinted">
+              <Setter Property="Stroke" Value="{Binding StarBrush}" />
+            </Style>
+            <Style Selector="Path.filled">
+              <Setter Property="Fill" Value="{Binding StarBrush}" />
+            </Style>
+            <Style Selector="Path.tinted, Path.dimmed">
+              <Setter Property="Opacity" Value="0.5" />
+            </Style>
+          </Path.Styles>
+        </Path>
+      </DataTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <WrapPanel x:Name="PART_Stars" Orientation="Horizontal" HorizontalAlignment="Left">
+          <WrapPanel.Styles>
+            <Style Selector="WrapPanel#PART_Stars > RadioButton">
+              <Setter Property="Theme" Value="{StaticResource RatingBarStarButton}" />
+            </Style>
+          </WrapPanel.Styles>
+        </WrapPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>
