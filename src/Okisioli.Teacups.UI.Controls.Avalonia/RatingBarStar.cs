@@ -17,4 +17,8 @@ public sealed record RatingBarStar(
     IBrush? StarBrush,
     bool IsPreviewed,
     bool IsDimmed,
-    bool IsBorderTinted);
+    bool IsBorderTinted)
+{
+    /// <inheritdoc cref="RatingBar.FillPreviewedStars" />
+    public bool FillPreviewedStars { get; init; } = true;
+}

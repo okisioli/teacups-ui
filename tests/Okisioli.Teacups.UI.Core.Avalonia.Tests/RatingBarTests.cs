@@ -163,7 +163,7 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
     });
 
     [Fact]
-    public Task Hover_OverEmptyOptions_PreviewsOutlinesWithoutChangingTheRating() => uiThread.RunAsync(() =>
+    public Task Hover_OverEmptyOptions_PreviewsAdditionsWithoutChangingTheRating() => uiThread.RunAsync(() =>
     {
         var rating = new RatingBar { Value = 1, StarBrush = Brushes.Purple, TintBorder = true };
 
@@ -174,6 +174,16 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
             AssertOutline(stars[1], Brushes.Purple, 0.5);
 
             SetPointerOver(stars[2], window, pointer, true);
+            window.UpdateLayout();
+
+            AssertSelection(stars, 1);
+            Assert.Same(Brushes.Purple, GetStarVisual(stars[1]).Fill);
+            Assert.Equal(0.5, GetStarVisual(stars[1]).Opacity);
+            Assert.Same(Brushes.Purple, GetStarVisual(stars[2]).Fill);
+            Assert.Equal(0.5, GetStarVisual(stars[2]).Opacity);
+            AssertOutline(stars[3], Brushes.Purple, 0.5);
+
+            rating.FillPreviewedStars = false;
             window.UpdateLayout();
 
             AssertSelection(stars, 1);
@@ -192,7 +202,7 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
     });
 
     [Fact]
-    public Task Hover_OverFilledOptions_DimsTrailingStarsWithoutHollowingThem() => uiThread.RunAsync(() =>
+    public Task Hover_OverFilledOptions_PreviewsRemovalsWithoutChangingTheRating() => uiThread.RunAsync(() =>
     {
         var rating = new RatingBar { Value = 4, StarBrush = Brushes.Purple };
 
@@ -206,6 +216,13 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
             AssertSelection(stars, 4);
             Assert.Equal(1, GetStarVisual(stars[0]).Opacity);
             Assert.Equal(1, GetStarVisual(stars[1]).Opacity);
+            AssertOutline(stars[2], Brushes.Purple, 1);
+            AssertOutline(stars[3], Brushes.Purple, 1);
+
+            rating.FillPreviewedStars = false;
+            window.UpdateLayout();
+
+            AssertSelection(stars, 4);
             Assert.Equal(0.5, GetStarVisual(stars[2]).Opacity);
             Assert.Equal(0.5, GetStarVisual(stars[3]).Opacity);
             Assert.Same(Brushes.Purple, GetStarVisual(stars[2]).Fill);

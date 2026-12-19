@@ -44,6 +44,9 @@ public sealed class RatingBar : TemplatedControl
     public static readonly StyledProperty<bool> TintBorderProperty =
         AvaloniaProperty.Register<RatingBar, bool>(nameof(TintBorder));
 
+    public static readonly StyledProperty<bool> FillPreviewedStarsProperty =
+        AvaloniaProperty.Register<RatingBar, bool>(nameof(FillPreviewedStars), defaultValue: true);
+
     public static readonly StyledProperty<Geometry?> StarGeometryProperty =
         AvaloniaProperty.Register<RatingBar, Geometry?>(nameof(StarGeometry));
 
@@ -96,6 +99,17 @@ public sealed class RatingBar : TemplatedControl
     {
         get => GetValue(TintBorderProperty);
         set => SetValue(TintBorderProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets whether the default template shows stars that would be added on click with a
+    /// translucent fill and stars that would be removed with an outline. Defaults to true.
+    /// When false, additions use an outline and removals use a translucent fill.
+    /// </summary>
+    public bool FillPreviewedStars
+    {
+        get => GetValue(FillPreviewedStarsProperty);
+        set => SetValue(FillPreviewedStarsProperty, value);
     }
 
     /// <summary>Gets or sets the geometry used by the default star visual.</summary>
@@ -153,7 +167,7 @@ public sealed class RatingBar : TemplatedControl
         }
         else if (change.Property == ValueProperty || change.Property == StarGeometryProperty ||
                  change.Property == StarBrushProperty || change.Property == TintBorderProperty ||
-                 change.Property == StarTemplateProperty)
+                 change.Property == StarTemplateProperty || change.Property == FillPreviewedStarsProperty)
         {
             UpdateStars();
         }
@@ -216,6 +230,7 @@ public sealed class RatingBar : TemplatedControl
     private void UpdateStars()
     {
         int value = Value;
+        bool fillPreviewedStars = FillPreviewedStars;
         for (int index = 0; index < stars.Count; index++)
         {
             var star = stars[index];
@@ -227,7 +242,7 @@ public sealed class RatingBar : TemplatedControl
             bool dimmed = filled && hoveredStar > 0 && number > hoveredStar;
             star.SetCurrentValue(ContentControl.ContentProperty, new RatingBarStar(
                 number, filled, StarGeometry, StarBrush, previewed, dimmed,
-                TintBorder && !filled && !previewed));
+                TintBorder && !filled && !previewed) { FillPreviewedStars = fillPreviewedStars });
         }
     }
 
