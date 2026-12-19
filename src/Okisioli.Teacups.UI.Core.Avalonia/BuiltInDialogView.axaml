@@ -34,7 +34,7 @@
                     Tag="{x:Static core:DialogChoice.Neutral}" Click="Choose" />
             <Button Classes="dialog-action" Content="{Binding NegativeLabel}" IsVisible="{Binding HasNegative}"
                     Tag="{x:Static core:DialogChoice.Negative}" Click="Choose" />
-            <Button Classes="dialog-action" Content="{Binding PositiveLabel}" IsVisible="{Binding HasPositive}"
+            <Button Classes="dialog-action accent" Content="{Binding PositiveLabel}" IsVisible="{Binding HasPositive}"
                     Tag="{x:Static core:DialogChoice.Positive}" IsDefault="True" Click="Choose" />
         </local:DialogActionPanel>
     </StackPanel>
