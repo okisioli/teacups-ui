@@ -13,6 +13,7 @@
 
   <ItemGroup>
     <AvaloniaResource Include="Themes\CircularProgressBar.axaml" />
+    <AvaloniaResource Include="Themes\RatingBar.axaml" />
     <None Include="../../README.md" Pack="true" PackagePath="/" />
   </ItemGroup>
 </Project>
