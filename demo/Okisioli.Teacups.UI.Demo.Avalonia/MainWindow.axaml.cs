@@ -29,6 +29,7 @@ public partial class MainWindow : UserControl
 
         DataContext = this;
         InitializeComponent();
+        NavigationMenu.ItemsSource = DemoTabs.Items.Cast<TabItem>().Select(tab => tab.Header).ToArray();
     }
 
     public IReadOnlyList<string> DemoItems { get; }
@@ -54,6 +55,28 @@ public partial class MainWindow : UserControl
     public bool CanShowPopup => popupService is not null;
 
     public string DialogResult { get; private set; } = "No dialog result yet.";
+
+    private void OnDemoSizeChanged(object? sender, SizeChangedEventArgs args)
+    {
+        var isPortrait = args.NewSize.Width <= args.NewSize.Height;
+        DemoLayout.Classes.Set("portrait", isPortrait);
+        if (!isPortrait)
+        {
+            NavigationDrawer.IsExpanded = false;
+        }
+    }
+
+    private void OnOpenNavigationClick(object? sender, RoutedEventArgs args)
+    {
+        NavigationDrawer.IsExpanded = true;
+    }
+
+    private void OnNavigateClick(object? sender, RoutedEventArgs args)
+    {
+        var header = ((Button)sender!).Content;
+        DemoTabs.SelectedItem = DemoTabs.Items.Cast<TabItem>().First(tab => Equals(tab.Header, header));
+        NavigationDrawer.IsExpanded = false;
+    }
 
     private void OnShowDrawerSheetClick(object? sender, RoutedEventArgs args)
     {

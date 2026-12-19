@@ -5,327 +5,364 @@
         xmlns:behaviors="clr-namespace:Okisioli.Teacups.UI.Behaviors.Avalonia;assembly=Okisioli.Teacups.UI.Behaviors.Avalonia"
         xmlns:i="clr-namespace:Avalonia.Xaml.Interactivity;assembly=Xaml.Behaviors.Interactivity"
         x:Class="Okisioli.Teacups.UI.Demo.Avalonia.MainWindow"
-        x:DataType="demo:MainWindow">
+        x:DataType="demo:MainWindow"
+        SizeChanged="OnDemoSizeChanged">
   <UserControl.Resources>
     <StreamGeometry x:Key="RatingStar">M12,2 L15,8.5 L22,9.5 L17,14.4 L18.2,21.5 L12,18.1 L5.8,21.5 L7,14.4 L2,9.5 L9,8.5 Z</StreamGeometry>
   </UserControl.Resources>
-  <TabControl Margin="20,0,20,20">
-    <TabItem Header="Controls">
-      <ScrollViewer Margin="0,4,0,0"
-                    VerticalScrollBarVisibility="Auto"
-                    HorizontalScrollBarVisibility="Disabled">
-        <ItemsControl AutomationProperties.Name="Control showcases">
-          <ItemsControl.Styles>
-            <Style Selector="Grid.showcase > :is(Control)">
-              <Setter Property="Margin" Value="16" />
-            </Style>
-            <Style Selector="TextBlock.showcase-heading">
-              <Setter Property="FontSize" Value="15" />
-              <Setter Property="FontWeight" Value="SemiBold" />
-            </Style>
-          </ItemsControl.Styles>
-
-          <Grid Classes="showcase" ColumnDefinitions="*,2*" AutomationProperties.Name="Circular Progress Bar">
-            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
-                        Spacing="8">
-              <ProgressBar x:Name="DemoProgress"
-                           Classes="circular"
-                           Width="80"
-                           Height="80"
-                           Minimum="0"
-                           Maximum="100"
-                           Value="64"
-                           Background="#323946"
-                           Foreground="#4FD1C5"
-                           local:CircularProgress.RingThickness="14" />
-              <TextBlock VerticalAlignment="Center"
-                         Text="{Binding #DemoProgress.Value, StringFormat={}{0:0}%}" />
-            </StackPanel>
-
-            <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
-              <TextBlock Classes="showcase-heading" Text="Circular Progress Bar" />
-              <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
-                <StackPanel>
-                  <TextBlock Text="Progress" />
-                  <Slider AutomationProperties.Name="Progress"
-                          Minimum="0"
-                          Maximum="100"
-                          Value="{Binding #DemoProgress.Value, Mode=TwoWay}" />
-                </StackPanel>
-                <StackPanel Grid.Column="1">
-                  <TextBlock Text="Ring thickness" />
-                  <Slider AutomationProperties.Name="Ring thickness"
-                          Minimum="1"
-                          Maximum="40"
-                          Value="{Binding #DemoProgress.(local:CircularProgress.RingThickness), Mode=TwoWay}" />
-                </StackPanel>
-              </Grid>
-              <CheckBox Content="Reverse (counter-clockwise)"
-                        MinHeight="24"
-                        IsChecked="{Binding #DemoProgress.(local:CircularProgress.Reverse), Mode=TwoWay}" />
-            </StackPanel>
-          </Grid>
-
-          <Grid Classes="showcase" AutomationProperties.Name="Rating Bar">
-            <StackPanel Spacing="8">
-              <TextBlock Classes="showcase-heading" Text="Rating Bar" />
-              <CheckBox x:Name="AllowRatingClear" Content="Click the selected rating to clear it" />
-              <CheckBox x:Name="FillPreviewedRatingStars" Content="Fill stars that would be added" IsChecked="True" />
-              <WrapPanel ItemSpacing="20" LineSpacing="8">
-                <StackPanel>
-                  <TextBlock Text="Default stars" />
-                  <local:RatingBar AutomationProperties.Name="Star rating"
-                                   AllowClear="{Binding #AllowRatingClear.IsChecked, TargetNullValue=False}"
-                                   FillPreviewedStars="{Binding #FillPreviewedRatingStars.IsChecked, TargetNullValue=True}"
-                                   Value="3" />
-                </StackPanel>
-                <StackPanel>
-                  <TextBlock Text="Branded hearts" />
-                  <local:RatingBar AutomationProperties.Name="Heart rating"
-                                   MaxValue="3"
-                                   AllowClear="{Binding #AllowRatingClear.IsChecked, TargetNullValue=False}"
-                                   FillPreviewedStars="{Binding #FillPreviewedRatingStars.IsChecked, TargetNullValue=True}"
-                                   Value="2"
-                                   StarBrush="#D44673"
-                                   TintBorder="True"
-                                   StarGeometry="M 12,21 C 10,19 1,13 1,7.5 C 1,2.1 8,0.5 12,5.5 C 16,0.5 23,2.1 23,7.5 C 23,13 14,19 12,21 Z" />
-                </StackPanel>
-              </WrapPanel>
-            </StackPanel>
-          </Grid>
-
-          <Grid Classes="showcase" AutomationProperties.Name="Gamepad Button">
-            <StackPanel Spacing="8">
-              <TextBlock Classes="showcase-heading" Text="Gamepad Button" />
-              <WrapPanel ItemSpacing="12" LineSpacing="4">
-                <RadioButton x:Name="ThreeChoiceMode" Content="Three choices" GroupName="GamepadMode" IsChecked="True"
-                             IsCheckedChanged="OnGamepadModeChanged" />
-                <RadioButton x:Name="TwoChoiceMode" Content="Two choices" GroupName="GamepadMode"
-                             IsCheckedChanged="OnGamepadModeChanged" />
-              </WrapPanel>
-              <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
-                <TextBlock Text="Alignment" VerticalAlignment="Center" />
-                <ComboBox Grid.Column="1" x:Name="GamepadAlignment" AutomationProperties.Name="Content alignment"
-                          ItemsSource="{Binding GamepadAlignments}" SelectedIndex="0" HorizontalAlignment="Stretch" />
-              </Grid>
-              <Viewbox HorizontalAlignment="Center" MaxHeight="88" StretchDirection="DownOnly">
-                <local:GamepadButton x:Name="DemoGamepad"
-                                     HorizontalContentAlignment="{Binding #GamepadAlignment.SelectedItem}"
-                                     Confirmed="OnGamepadButtonConfirmed" Cancelled="OnGamepadButtonCancelled" />
-              </Viewbox>
-              <TextBlock TextWrapping="Wrap" Text="Press and drag to a choice. Tap to select the launcher when it stays visible." />
-              <TextBlock x:Name="GamepadResult" Text="No selection yet." TextWrapping="Wrap" />
-            </StackPanel>
-          </Grid>
-          <Grid Classes="showcase" AutomationProperties.Name="Rating Gamepad Button">
-            <StackPanel Spacing="8">
-              <TextBlock Classes="showcase-heading" Text="Rating" />
-              <Viewbox HorizontalAlignment="Center" MaxHeight="88" StretchDirection="DownOnly">
-                <local:GamepadButton AutomationProperties.Name="Rating: sad, neutral, or happy"
-                                     HorizontalContentAlignment="Center" Rotate="False" ShowAllChoiceIcons="True"
-                                     IconGeometry="{StaticResource RatingStar}"
-                                     LeftBrush="#E53935" CenterBrush="#FDD835" RightBrush="#43A047"
-                                     LeftIconBrush="Black" RightIconBrush="Black"
-                                     LeftIconGeometry="M8.91,14.46Q7.53,15.43 6.9,17H17.1q-0.63-1.58-2.01-2.54T12,13.5T8.91,14.46ZM7.8,12l1.1-1.05L9.95,12L11,10.95L9.95,9.9L11,8.8L9.95,7.75L8.9,8.8L7.8,7.75L6.75,8.8L7.8,9.9L6.75,10.95L7.8,12Zm6.25,0l1.05-1.05L16.2,12l1.05-1.05L16.2,9.9l1.05-1.1L16.2,7.75L15.1,8.8L14.05,7.75L13,8.8l1.05,1.1L13,10.95L14.05,12Z"
-                                     CenterIconGeometry="M9,15.5h6V14H9v1.5Zm-0.5-7q-0.8,0-1.49,0.45T5.88,10.1l1.25,0.82q0.25-0.38 0.6-0.64q0.35-0.26 0.77-0.26q0.43,0 0.78,0.26t0.6,0.61l1.25-0.82Q10.68,9.4 9.99,8.95T8.5,8.5Zm7,0q-0.8,0-1.49,0.45T12.88,10.1l1.25,0.82q0.25-0.35 0.6-0.61t0.77-0.26t0.79,0.25t0.59,0.63l1.25-0.82q-0.45-0.7-1.14-1.15T15.5,8.5Z"
-                                     RightIconGeometry="M15.09,16.54Q16.48,15.58 17.1,14H6.9q0.63,1.57 2.01,2.54T12,17.5t3.09-0.96ZM7.8,11L8.9,9.95L9.95,11L11,9.95L8.9,7.8L6.75,9.95L7.8,11Zm6.25,0L15.1,9.95L16.2,11l1.05-1.05L15.1,7.8L13,9.95L14.05,11Z" />
-              </Viewbox>
-            </StackPanel>
-          </Grid>
-
-          <Grid Classes="showcase" AutomationProperties.Name="Thumbs Gamepad Button">
-            <StackPanel Spacing="8">
-              <TextBlock Classes="showcase-heading" Text="Thumbs up or down" />
-              <Viewbox HorizontalAlignment="Center" MaxHeight="88" StretchDirection="DownOnly">
-                <local:GamepadButton AutomationProperties.Name="Thumbs down or up"
-                                     HorizontalContentAlignment="Center" SelectionMode="TwoChoice"
-                                     Rotate="False" ShowAllChoiceIcons="True"
-                                     IconGeometry="{StaticResource RatingStar}"
-                                     LeftBrush="#E53935" CenterBrush="#FDD835" RightBrush="#43A047"
-                                     LeftIconBrush="Black" RightIconBrush="Black"
-                                     LeftIconGeometry="M6,3H17V16l-7,7L8.75,21.75q-0.17-0.18-0.29-0.48T8.35,20.7V20.35L9.45,16H3q-0.8,0-1.4-0.6T1,14V12q0-0.18 0.05-0.38t0.1-0.38l3-7.05Q4.38,3.7 4.9,3.35T6,3Zm9,2H6L3,12v2h9l-1.35,5.5L15,15.15V5Zm0,10.15V14V12V5V15.15ZM17,16V14h3V5H17V3h5V16H17Z"
-                                     RightIconGeometry="M18,21H7V8l7-7l1.25,1.25q0.18,0.17 0.29,0.47T15.65,3.3V3.65L14.55,8H21q0.8,0 1.4,0.6T23,10v2q0,0.17-0.05,0.38t-0.1,0.38l-3,7.05q-0.23,0.5-0.75,0.85T18,21ZM9,19h9l3-7V10H12l1.35-5.5L9,8.85V19ZM9,8.85V10v2v7V8.85ZM7,8v2H4v9H7v2H2V8H7Z" />
-              </Viewbox>
-            </StackPanel>
-          </Grid>
+  <UserControl.Styles>
+    <Style Selector="Button#OpenNavigationMenu">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="DockPanel.portrait > Button#OpenNavigationMenu">
+      <Setter Property="IsVisible" Value="True" />
+    </Style>
+    <Style Selector="DockPanel.portrait > TabControl#DemoTabs /template/ ItemsPresenter#PART_ItemsPresenter">
+      <Setter Property="IsVisible" Value="False" />
+    </Style>
+  </UserControl.Styles>
+  <local:DrawerSheet x:Name="NavigationDrawer" Placement="Left" SheetHorizontalAlignment="Left">
+    <local:DrawerSheet.SheetContent>
+      <Border Width="216" Padding="12" Background="{DynamicResource MenuFlyoutPresenterBackground}">
+        <ItemsControl x:Name="NavigationMenu" AutomationProperties.Name="Demo pages">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="x:String">
+              <Button Content="{Binding}" HorizontalAlignment="Stretch" HorizontalContentAlignment="Left"
+                      MinHeight="44" Click="OnNavigateClick" />
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
         </ItemsControl>
-      </ScrollViewer>
-    </TabItem>
+      </Border>
+    </local:DrawerSheet.SheetContent>
 
-    <TabItem Header="Behaviors">
-      <ScrollViewer>
-        <StackPanel Margin="28" Spacing="24">
-          <StackPanel Spacing="8">
-            <TextBlock FontWeight="SemiBold" Text="Select on focus" />
-            <TextBox AutomationProperties.Name="Select on focus example" Text="Click or tab into this text box">
-              <i:Interaction.Behaviors>
-                <behaviors:SelectOnFocusBehavior />
-              </i:Interaction.Behaviors>
-            </TextBox>
-          </StackPanel>
+    <DockPanel x:Name="DemoLayout">
+      <Button x:Name="OpenNavigationMenu" DockPanel.Dock="Top" Margin="20,8,20,0"
+              Width="44" Height="44" HorizontalAlignment="Left"
+              HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
+              AutomationProperties.Name="Open navigation menu" ToolTip.Tip="Open navigation menu"
+              Click="OnOpenNavigationClick">
+        <PathIcon Width="20" Height="20"
+                  Data="M 2,3 H 18 V 5 H 2 Z M 2,9 H 18 V 11 H 2 Z M 2,15 H 18 V 17 H 2 Z" />
+      </Button>
+      <TabControl x:Name="DemoTabs" TabStripPlacement="Left" Margin="20,0,20,20">
+        <TabItem Header="Controls">
+          <ScrollViewer Margin="0,4,0,0"
+                        VerticalScrollBarVisibility="Auto"
+                        HorizontalScrollBarVisibility="Disabled">
+            <ItemsControl AutomationProperties.Name="Control showcases">
+              <ItemsControl.Styles>
+                <Style Selector="Grid.showcase > :is(Control)">
+                  <Setter Property="Margin" Value="16" />
+                </Style>
+                <Style Selector="TextBlock.showcase-heading">
+                  <Setter Property="FontSize" Value="15" />
+                  <Setter Property="FontWeight" Value="SemiBold" />
+                </Style>
+              </ItemsControl.Styles>
 
-          <StackPanel Spacing="8">
-            <TextBlock FontWeight="SemiBold" Text="Clear text on Escape" />
-            <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8">
-              <TextBox Text="Press Escape here" AutomationProperties.Name="Clear text box on Escape">
-                <i:Interaction.Behaviors>
-                  <behaviors:ClearTextOnEscapeBehavior SelectAllFirst="{Binding #SelectAllBeforeClearing.IsChecked}" />
-                </i:Interaction.Behaviors>
-              </TextBox>
-              <CheckBox x:Name="SelectAllBeforeClearing" Grid.Column="1" IsChecked="True" Content="Select all first" />
-              <AutoCompleteBox Grid.Row="1" ItemsSource="{Binding DemoItems}" PlaceholderText="Search demo items"
-                               AutomationProperties.Name="Clear autocomplete on Escape">
-                <i:Interaction.Behaviors>
-                  <behaviors:ClearTextOnEscapeBehavior SelectAllFirst="{Binding #SelectAllBeforeClearing.IsChecked}" />
-                </i:Interaction.Behaviors>
-              </AutoCompleteBox>
-            </Grid>
-          </StackPanel>
+              <Grid Classes="showcase" ColumnDefinitions="*,2*" AutomationProperties.Name="Circular Progress Bar">
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center"
+                            Spacing="8">
+                  <ProgressBar x:Name="DemoProgress"
+                               Classes="circular"
+                               Width="80"
+                               Height="80"
+                               Minimum="0"
+                               Maximum="100"
+                               Value="64"
+                               Background="#323946"
+                               Foreground="#4FD1C5"
+                               local:CircularProgress.RingThickness="14" />
+                  <TextBlock VerticalAlignment="Center"
+                             Text="{Binding #DemoProgress.Value, StringFormat={}{0:0}%}" />
+                </StackPanel>
 
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                  <TextBlock Classes="showcase-heading" Text="Circular Progress Bar" />
+                  <Grid ColumnDefinitions="*,*" ColumnSpacing="12">
+                    <StackPanel>
+                      <TextBlock Text="Progress" />
+                      <Slider AutomationProperties.Name="Progress"
+                              Minimum="0"
+                              Maximum="100"
+                              Value="{Binding #DemoProgress.Value, Mode=TwoWay}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1">
+                      <TextBlock Text="Ring thickness" />
+                      <Slider AutomationProperties.Name="Ring thickness"
+                              Minimum="1"
+                              Maximum="40"
+                              Value="{Binding #DemoProgress.(local:CircularProgress.RingThickness), Mode=TwoWay}" />
+                    </StackPanel>
+                  </Grid>
+                  <CheckBox Content="Reverse (counter-clockwise)"
+                            MinHeight="24"
+                            IsChecked="{Binding #DemoProgress.(local:CircularProgress.Reverse), Mode=TwoWay}" />
+                </StackPanel>
+              </Grid>
 
-          <StackPanel Spacing="8">
-            <TextBlock FontWeight="SemiBold" Text="Long press" />
-            <Button HorizontalAlignment="Left" Content="Press and hold me for half a second">
-              <i:Interaction.Behaviors>
-                <behaviors:LongPressBehavior Command="{Binding LongPressCommand}" Duration="0:0:0.5" />
-              </i:Interaction.Behaviors>
-            </Button>
-            <TextBlock x:Name="LongPressResult" />
-          </StackPanel>
+              <Grid Classes="showcase" AutomationProperties.Name="Rating Bar">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="showcase-heading" Text="Rating Bar" />
+                  <CheckBox x:Name="AllowRatingClear" Content="Click the selected rating to clear it" />
+                  <CheckBox x:Name="FillPreviewedRatingStars" Content="Fill stars that would be added" IsChecked="True" />
+                  <WrapPanel ItemSpacing="20" LineSpacing="8">
+                    <StackPanel>
+                      <TextBlock Text="Default stars" />
+                      <local:RatingBar AutomationProperties.Name="Star rating"
+                                       AllowClear="{Binding #AllowRatingClear.IsChecked, TargetNullValue=False}"
+                                       FillPreviewedStars="{Binding #FillPreviewedRatingStars.IsChecked, TargetNullValue=True}"
+                                       Value="3" />
+                    </StackPanel>
+                    <StackPanel>
+                      <TextBlock Text="Branded hearts" />
+                      <local:RatingBar AutomationProperties.Name="Heart rating"
+                                       MaxValue="3"
+                                       AllowClear="{Binding #AllowRatingClear.IsChecked, TargetNullValue=False}"
+                                       FillPreviewedStars="{Binding #FillPreviewedRatingStars.IsChecked, TargetNullValue=True}"
+                                       Value="2"
+                                       StarBrush="#D44673"
+                                       TintBorder="True"
+                                       StarGeometry="M 12,21 C 10,19 1,13 1,7.5 C 1,2.1 8,0.5 12,5.5 C 16,0.5 23,2.1 23,7.5 C 23,13 14,19 12,21 Z" />
+                    </StackPanel>
+                  </WrapPanel>
+                </StackPanel>
+              </Grid>
 
-          <StackPanel Spacing="8">
-            <TextBlock FontWeight="SemiBold" Text="List item double-click" />
-            <ListBox HorizontalAlignment="Left" Width="320" Height="120" ItemsSource="{Binding DemoItems}">
-              <i:Interaction.Behaviors>
-                <behaviors:ListBoxDoubleClickBehavior Command="{Binding ListBoxDoubleClickCommand}" />
-              </i:Interaction.Behaviors>
-            </ListBox>
-            <TextBlock x:Name="ListBoxDoubleClickResult" />
-          </StackPanel>
+              <Grid Classes="showcase" AutomationProperties.Name="Gamepad Button">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="showcase-heading" Text="Gamepad Button" />
+                  <WrapPanel ItemSpacing="12" LineSpacing="4">
+                    <RadioButton x:Name="ThreeChoiceMode" Content="Three choices" GroupName="GamepadMode" IsChecked="True"
+                                 IsCheckedChanged="OnGamepadModeChanged" />
+                    <RadioButton x:Name="TwoChoiceMode" Content="Two choices" GroupName="GamepadMode"
+                                 IsCheckedChanged="OnGamepadModeChanged" />
+                  </WrapPanel>
+                  <Grid ColumnDefinitions="Auto,*" ColumnSpacing="8">
+                    <TextBlock Text="Alignment" VerticalAlignment="Center" />
+                    <ComboBox Grid.Column="1" x:Name="GamepadAlignment" AutomationProperties.Name="Content alignment"
+                              ItemsSource="{Binding GamepadAlignments}" SelectedIndex="0" HorizontalAlignment="Stretch" />
+                  </Grid>
+                  <Viewbox HorizontalAlignment="Center" MaxHeight="88" StretchDirection="DownOnly">
+                    <local:GamepadButton x:Name="DemoGamepad"
+                                         HorizontalContentAlignment="{Binding #GamepadAlignment.SelectedItem}"
+                                         Confirmed="OnGamepadButtonConfirmed" Cancelled="OnGamepadButtonCancelled" />
+                  </Viewbox>
+                  <TextBlock TextWrapping="Wrap" Text="Press and drag to a choice. Tap to select the launcher when it stays visible." />
+                  <TextBlock x:Name="GamepadResult" Text="No selection yet." TextWrapping="Wrap" />
+                </StackPanel>
+              </Grid>
+              <Grid Classes="showcase" AutomationProperties.Name="Rating Gamepad Button">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="showcase-heading" Text="Rating" />
+                  <Viewbox HorizontalAlignment="Center" MaxHeight="88" StretchDirection="DownOnly">
+                    <local:GamepadButton AutomationProperties.Name="Rating: sad, neutral, or happy"
+                                         HorizontalContentAlignment="Center" Rotate="False" ShowAllChoiceIcons="True"
+                                         IconGeometry="{StaticResource RatingStar}"
+                                         LeftBrush="#E53935" CenterBrush="#FDD835" RightBrush="#43A047"
+                                         LeftIconBrush="Black" RightIconBrush="Black"
+                                         LeftIconGeometry="M8.91,14.46Q7.53,15.43 6.9,17H17.1q-0.63-1.58-2.01-2.54T12,13.5T8.91,14.46ZM7.8,12l1.1-1.05L9.95,12L11,10.95L9.95,9.9L11,8.8L9.95,7.75L8.9,8.8L7.8,7.75L6.75,8.8L7.8,9.9L6.75,10.95L7.8,12Zm6.25,0l1.05-1.05L16.2,12l1.05-1.05L16.2,9.9l1.05-1.1L16.2,7.75L15.1,8.8L14.05,7.75L13,8.8l1.05,1.1L13,10.95L14.05,12Z"
+                                         CenterIconGeometry="M9,15.5h6V14H9v1.5Zm-0.5-7q-0.8,0-1.49,0.45T5.88,10.1l1.25,0.82q0.25-0.38 0.6-0.64q0.35-0.26 0.77-0.26q0.43,0 0.78,0.26t0.6,0.61l1.25-0.82Q10.68,9.4 9.99,8.95T8.5,8.5Zm7,0q-0.8,0-1.49,0.45T12.88,10.1l1.25,0.82q0.25-0.35 0.6-0.61t0.77-0.26t0.79,0.25t0.59,0.63l1.25-0.82q-0.45-0.7-1.14-1.15T15.5,8.5Z"
+                                         RightIconGeometry="M15.09,16.54Q16.48,15.58 17.1,14H6.9q0.63,1.57 2.01,2.54T12,17.5t3.09-0.96ZM7.8,11L8.9,9.95L9.95,11L11,9.95L8.9,7.8L6.75,9.95L7.8,11Zm6.25,0L15.1,9.95L16.2,11l1.05-1.05L15.1,7.8L13,9.95L14.05,11Z" />
+                  </Viewbox>
+                </StackPanel>
+              </Grid>
 
-          <StackPanel Spacing="8">
-            <TextBlock FontWeight="SemiBold" Text="Text box submit" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-              <TextBox AutomationProperties.Name="Text to submit" PlaceholderText="Type text and press Enter">
-                <i:Interaction.Behaviors>
-                  <behaviors:TextBoxSubmitBehavior Command="{Binding TextBoxSubmitCommand}"
-                                                   ClearOnSubmit="{Binding #ClearSubmittedText.IsChecked}" />
-                </i:Interaction.Behaviors>
-              </TextBox>
-              <CheckBox x:Name="ClearSubmittedText" Grid.Column="1" IsChecked="False" Content="Clear on submit" />
-            </Grid>
-            <TextBlock x:Name="TextBoxSubmitResult" TextWrapping="Wrap" />
-          </StackPanel>
+              <Grid Classes="showcase" AutomationProperties.Name="Thumbs Gamepad Button">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="showcase-heading" Text="Thumbs up or down" />
+                  <Viewbox HorizontalAlignment="Center" MaxHeight="88" StretchDirection="DownOnly">
+                    <local:GamepadButton AutomationProperties.Name="Thumbs down or up"
+                                         HorizontalContentAlignment="Center" SelectionMode="TwoChoice"
+                                         Rotate="False" ShowAllChoiceIcons="True"
+                                         IconGeometry="{StaticResource RatingStar}"
+                                         LeftBrush="#E53935" CenterBrush="#FDD835" RightBrush="#43A047"
+                                         LeftIconBrush="Black" RightIconBrush="Black"
+                                         LeftIconGeometry="M6,3H17V16l-7,7L8.75,21.75q-0.17-0.18-0.29-0.48T8.35,20.7V20.35L9.45,16H3q-0.8,0-1.4-0.6T1,14V12q0-0.18 0.05-0.38t0.1-0.38l3-7.05Q4.38,3.7 4.9,3.35T6,3Zm9,2H6L3,12v2h9l-1.35,5.5L15,15.15V5Zm0,10.15V14V12V5V15.15ZM17,16V14h3V5H17V3h5V16H17Z"
+                                         RightIconGeometry="M18,21H7V8l7-7l1.25,1.25q0.18,0.17 0.29,0.47T15.65,3.3V3.65L14.55,8H21q0.8,0 1.4,0.6T23,10v2q0,0.17-0.05,0.38t-0.1,0.38l-3,7.05q-0.23,0.5-0.75,0.85T18,21ZM9,19h9l3-7V10H12l1.35-5.5L9,8.85V19ZM9,8.85V10v2v7V8.85ZM7,8v2H4v9H7v2H2V8H7Z" />
+                  </Viewbox>
+                </StackPanel>
+              </Grid>
+            </ItemsControl>
+          </ScrollViewer>
+        </TabItem>
 
-          <StackPanel Spacing="8">
-            <TextBlock FontWeight="SemiBold" Text="Tagging text box" />
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
-              <TextBox AutomationProperties.Name="Tag to submit" PlaceholderText="Type a tag and press comma or Enter">
-                <i:Interaction.Behaviors>
-                  <behaviors:TaggingTextBoxBehavior Command="{Binding TagSubmitCommand}"
-                                                    ClearOnSubmit="{Binding #ClearSubmittedTag.IsChecked}" />
-                </i:Interaction.Behaviors>
-              </TextBox>
-              <CheckBox x:Name="ClearSubmittedTag" Grid.Column="1" IsChecked="True" Content="Clear on submit" />
-            </Grid>
-            <TextBlock x:Name="TagSubmitResult" TextWrapping="Wrap" />
-          </StackPanel>
-        </StackPanel>
-      </ScrollViewer>
-    </TabItem>
-
-    <TabItem Header="Drawer Sheet">
-      <local:DrawerSheet x:Name="DemoDrawerSheet">
-        <local:DrawerSheet.SheetContent>
-          <StackPanel Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Spacing="8">
-            <TextBlock Margin="16,16,16,0" FontWeight="SemiBold" Text="Sheet content" />
-            <TextBox Margin="16,0" Text="First text box" />
-            <TextBox Margin="16,0" Text="Second text box" />
-            <TextBox Margin="16,0" Text="Third text box" />
-            <Button Margin="16,0,16,16" Content="Close sheet" Click="OnCloseDrawerSheetClick" />
-            <Border Width="1200" Height="900"
-                    Background="{DynamicResource SystemControlBackgroundBaseLowBrush}"
-                    IsVisible="{Binding #DrawerOverflow.IsChecked}">
-              <TextBlock Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom" Text="End of sheet content" />
-            </Border>
-          </StackPanel>
-        </local:DrawerSheet.SheetContent>
-
-        <ScrollViewer Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
-          <StackPanel Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
-            <TextBlock HorizontalAlignment="Center" FontSize="28" FontWeight="SemiBold" Text="Drawer Sheet" />
-            <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto"
-                  ColumnSpacing="12" RowSpacing="8"
-                  IsEnabled="{Binding !#DemoDrawerSheet.IsExpanded}">
-              <ComboBox x:Name="DrawerPlacement" HorizontalAlignment="Stretch"
-                        AutomationProperties.Name="Slide from"
-                        ItemsSource="{Binding DrawerPlacements}" SelectedIndex="0" />
-              <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="Slide from" />
-              <StackPanel Grid.Row="1" Spacing="4">
-                <TextBlock Text="Horizontal alignment" />
-                <ComboBox x:Name="DrawerHorizontalAlignment" HorizontalAlignment="Stretch"
-                          AutomationProperties.Name="Horizontal alignment"
-                          ItemsSource="{Binding DrawerHorizontalAlignments}" SelectedIndex="0" />
+        <TabItem Header="Behaviors">
+          <ScrollViewer>
+            <StackPanel Margin="28" Spacing="24">
+              <StackPanel Spacing="8">
+                <TextBlock FontWeight="SemiBold" Text="Select on focus" />
+                <TextBox AutomationProperties.Name="Select on focus example" Text="Click or tab into this text box">
+                  <i:Interaction.Behaviors>
+                    <behaviors:SelectOnFocusBehavior />
+                  </i:Interaction.Behaviors>
+                </TextBox>
               </StackPanel>
-              <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
-                <TextBlock Text="Vertical alignment" />
-                <ComboBox x:Name="DrawerVerticalAlignment" HorizontalAlignment="Stretch"
-                          AutomationProperties.Name="Vertical alignment"
-                          ItemsSource="{Binding DrawerVerticalAlignments}" SelectedIndex="0" />
+
+              <StackPanel Spacing="8">
+                <TextBlock FontWeight="SemiBold" Text="Clear text on Escape" />
+                <Grid ColumnDefinitions="*,Auto" RowDefinitions="Auto,Auto" ColumnSpacing="16" RowSpacing="8">
+                  <TextBox Text="Press Escape here" AutomationProperties.Name="Clear text box on Escape">
+                    <i:Interaction.Behaviors>
+                      <behaviors:ClearTextOnEscapeBehavior SelectAllFirst="{Binding #SelectAllBeforeClearing.IsChecked}" />
+                    </i:Interaction.Behaviors>
+                  </TextBox>
+                  <CheckBox x:Name="SelectAllBeforeClearing" Grid.Column="1" IsChecked="True" Content="Select all first" />
+                  <AutoCompleteBox Grid.Row="1" ItemsSource="{Binding DemoItems}" PlaceholderText="Search demo items"
+                                   AutomationProperties.Name="Clear autocomplete on Escape">
+                    <i:Interaction.Behaviors>
+                      <behaviors:ClearTextOnEscapeBehavior SelectAllFirst="{Binding #SelectAllBeforeClearing.IsChecked}" />
+                    </i:Interaction.Behaviors>
+                  </AutoCompleteBox>
+                </Grid>
               </StackPanel>
-              <StackPanel Grid.Row="2" Spacing="4">
-                <TextBlock Text="Minimum width" />
-                <NumericUpDown x:Name="DrawerMinWidth" AutomationProperties.Name="Minimum width"
-                               Minimum="0" Increment="20" Value="0" />
+
+
+              <StackPanel Spacing="8">
+                <TextBlock FontWeight="SemiBold" Text="Long press" />
+                <Button HorizontalAlignment="Left" Content="Press and hold me for half a second">
+                  <i:Interaction.Behaviors>
+                    <behaviors:LongPressBehavior Command="{Binding LongPressCommand}" Duration="0:0:0.5" />
+                  </i:Interaction.Behaviors>
+                </Button>
+                <TextBlock x:Name="LongPressResult" />
               </StackPanel>
-              <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
-                <TextBlock Text="Minimum height" />
-                <NumericUpDown x:Name="DrawerMinHeight" AutomationProperties.Name="Minimum height"
-                               Minimum="0" Increment="20" Value="0" />
+
+              <StackPanel Spacing="8">
+                <TextBlock FontWeight="SemiBold" Text="List item double-click" />
+                <ListBox HorizontalAlignment="Left" Width="320" Height="120" ItemsSource="{Binding DemoItems}">
+                  <i:Interaction.Behaviors>
+                    <behaviors:ListBoxDoubleClickBehavior Command="{Binding ListBoxDoubleClickCommand}" />
+                  </i:Interaction.Behaviors>
+                </ListBox>
+                <TextBlock x:Name="ListBoxDoubleClickResult" />
               </StackPanel>
-            </Grid>
-            <StackPanel IsEnabled="{Binding !#DemoDrawerSheet.IsExpanded}">
-              <StackPanel Orientation="Horizontal" Spacing="12">
-                <CheckBox Content="Modal" IsChecked="{Binding #DemoDrawerSheet.IsModal, Mode=TwoWay}" />
-                <CheckBox x:Name="DrawerOverflow" Content="Oversized content" IsChecked="False" />
+
+              <StackPanel Spacing="8">
+                <TextBlock FontWeight="SemiBold" Text="Text box submit" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <TextBox AutomationProperties.Name="Text to submit" PlaceholderText="Type text and press Enter">
+                    <i:Interaction.Behaviors>
+                      <behaviors:TextBoxSubmitBehavior Command="{Binding TextBoxSubmitCommand}"
+                                                       ClearOnSubmit="{Binding #ClearSubmittedText.IsChecked}" />
+                    </i:Interaction.Behaviors>
+                  </TextBox>
+                  <CheckBox x:Name="ClearSubmittedText" Grid.Column="1" IsChecked="False" Content="Clear on submit" />
+                </Grid>
+                <TextBlock x:Name="TextBoxSubmitResult" TextWrapping="Wrap" />
               </StackPanel>
-              <CheckBox Content="Fade in on open"
-                        IsChecked="{Binding #DemoDrawerSheet.Fade, Mode=TwoWay}" />
-              <CheckBox Content="Reset scroll position on open"
-                        IsChecked="{Binding #DemoDrawerSheet.ResetScrollPosition, Mode=TwoWay}" />
+
+              <StackPanel Spacing="8">
+                <TextBlock FontWeight="SemiBold" Text="Tagging text box" />
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="16">
+                  <TextBox AutomationProperties.Name="Tag to submit" PlaceholderText="Type a tag and press comma or Enter">
+                    <i:Interaction.Behaviors>
+                      <behaviors:TaggingTextBoxBehavior Command="{Binding TagSubmitCommand}"
+                                                        ClearOnSubmit="{Binding #ClearSubmittedTag.IsChecked}" />
+                    </i:Interaction.Behaviors>
+                  </TextBox>
+                  <CheckBox x:Name="ClearSubmittedTag" Grid.Column="1" IsChecked="True" Content="Clear on submit" />
+                </Grid>
+                <TextBlock x:Name="TagSubmitResult" TextWrapping="Wrap" />
+              </StackPanel>
             </StackPanel>
-            <Button HorizontalAlignment="Center"
-                    Content="Show sheet"
-                    Click="OnShowDrawerSheetClick" />
-          </StackPanel>
-        </ScrollViewer>
-      </local:DrawerSheet>
-    </TabItem>
+          </ScrollViewer>
+        </TabItem>
 
-    <TabItem Header="Dialogs">
-      <StackPanel Margin="28" Spacing="16" VerticalAlignment="Center">
-        <TextBlock FontSize="28" FontWeight="SemiBold" Text="Dialog service" />
-        <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-                   TextWrapping="Wrap"
-                   Text="Open a centered or full-screen dialog." />
-        <CheckBox x:Name="FullScreenDialog" Content="Full screen" />
-        <CheckBox x:Name="ModalDialog" Content="Modal" IsEnabled="{Binding !#FullScreenDialog.IsChecked}" />
-        <Button HorizontalAlignment="Left" Content="Show custom dialog"
-                IsEnabled="{Binding CanShowDialog}" Click="OnShowDialogClick" />
-        <WrapPanel>
-          <Button Margin="0,0,8,8" Content="Default dialog"
-                  IsEnabled="{Binding CanShowDialog}" Click="OnShowDefaultDialogClick" />
-          <Button Margin="0,0,8,8" Content="Three-button dialog"
-                  IsEnabled="{Binding CanShowDialog}" Click="OnShowThreeButtonDialogClick" />
-          <Button Margin="0,0,8,8" Content="Text input dialog"
-                  IsEnabled="{Binding CanShowDialog}" Click="OnShowInputDialogClick" />
-        </WrapPanel>
-        <TextBlock Text="{Binding DialogResult}" TextWrapping="Wrap" />
-        <Button HorizontalAlignment="Left" Content="Show toast"
-                IsEnabled="{Binding CanShowPopup}" Click="OnShowToastClick" />
-        <Button HorizontalAlignment="Left" Content="Show snackbar"
-                IsEnabled="{Binding CanShowPopup}" Click="OnShowSnackbarClick" />
-      </StackPanel>
-    </TabItem>
-  </TabControl>
+        <TabItem Header="Drawer Sheet">
+          <local:DrawerSheet x:Name="DemoDrawerSheet">
+            <local:DrawerSheet.SheetContent>
+              <StackPanel Background="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" Spacing="8">
+                <TextBlock Margin="16,16,16,0" FontWeight="SemiBold" Text="Sheet content" />
+                <TextBox Margin="16,0" Text="First text box" />
+                <TextBox Margin="16,0" Text="Second text box" />
+                <TextBox Margin="16,0" Text="Third text box" />
+                <Button Margin="16,0,16,16" Content="Close sheet" Click="OnCloseDrawerSheetClick" />
+                <Border Width="1200" Height="900"
+                        Background="{DynamicResource SystemControlBackgroundBaseLowBrush}"
+                        IsVisible="{Binding #DrawerOverflow.IsChecked}">
+                  <TextBlock Margin="16" HorizontalAlignment="Right" VerticalAlignment="Bottom" Text="End of sheet content" />
+                </Border>
+              </StackPanel>
+            </local:DrawerSheet.SheetContent>
+
+            <ScrollViewer Background="{DynamicResource SystemControlBackgroundBaseLowBrush}">
+              <StackPanel Margin="16" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="12">
+                <TextBlock HorizontalAlignment="Center" FontSize="28" FontWeight="SemiBold" Text="Drawer Sheet" />
+                <Grid ColumnDefinitions="*,*" RowDefinitions="Auto,Auto,Auto"
+                      ColumnSpacing="12" RowSpacing="8"
+                      IsEnabled="{Binding !#DemoDrawerSheet.IsExpanded}">
+                  <ComboBox x:Name="DrawerPlacement" HorizontalAlignment="Stretch"
+                            AutomationProperties.Name="Slide from"
+                            ItemsSource="{Binding DrawerPlacements}" SelectedIndex="0" />
+                  <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="Slide from" />
+                  <StackPanel Grid.Row="1" Spacing="4">
+                    <TextBlock Text="Horizontal alignment" />
+                    <ComboBox x:Name="DrawerHorizontalAlignment" HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="Horizontal alignment"
+                              ItemsSource="{Binding DrawerHorizontalAlignments}" SelectedIndex="0" />
+                  </StackPanel>
+                  <StackPanel Grid.Row="1" Grid.Column="1" Spacing="4">
+                    <TextBlock Text="Vertical alignment" />
+                    <ComboBox x:Name="DrawerVerticalAlignment" HorizontalAlignment="Stretch"
+                              AutomationProperties.Name="Vertical alignment"
+                              ItemsSource="{Binding DrawerVerticalAlignments}" SelectedIndex="0" />
+                  </StackPanel>
+                  <StackPanel Grid.Row="2" Spacing="4">
+                    <TextBlock Text="Minimum width" />
+                    <NumericUpDown x:Name="DrawerMinWidth" AutomationProperties.Name="Minimum width"
+                                   Minimum="0" Increment="20" Value="0" />
+                  </StackPanel>
+                  <StackPanel Grid.Row="2" Grid.Column="1" Spacing="4">
+                    <TextBlock Text="Minimum height" />
+                    <NumericUpDown x:Name="DrawerMinHeight" AutomationProperties.Name="Minimum height"
+                                   Minimum="0" Increment="20" Value="0" />
+                  </StackPanel>
+                </Grid>
+                <StackPanel IsEnabled="{Binding !#DemoDrawerSheet.IsExpanded}">
+                  <StackPanel Orientation="Horizontal" Spacing="12">
+                    <CheckBox Content="Modal" IsChecked="{Binding #DemoDrawerSheet.IsModal, Mode=TwoWay}" />
+                    <CheckBox x:Name="DrawerOverflow" Content="Oversized content" IsChecked="False" />
+                  </StackPanel>
+                  <CheckBox Content="Fade in on open"
+                            IsChecked="{Binding #DemoDrawerSheet.Fade, Mode=TwoWay}" />
+                  <CheckBox Content="Reset scroll position on open"
+                            IsChecked="{Binding #DemoDrawerSheet.ResetScrollPosition, Mode=TwoWay}" />
+                </StackPanel>
+                <Button HorizontalAlignment="Center"
+                        Content="Show sheet"
+                        Click="OnShowDrawerSheetClick" />
+              </StackPanel>
+            </ScrollViewer>
+          </local:DrawerSheet>
+        </TabItem>
+
+        <TabItem Header="Dialogs">
+          <StackPanel Margin="28" Spacing="16" VerticalAlignment="Center">
+            <TextBlock FontSize="28" FontWeight="SemiBold" Text="Dialog service" />
+            <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+                       TextWrapping="Wrap"
+                       Text="Open a centered or full-screen dialog." />
+            <CheckBox x:Name="FullScreenDialog" Content="Full screen" />
+            <CheckBox x:Name="ModalDialog" Content="Modal" IsEnabled="{Binding !#FullScreenDialog.IsChecked}" />
+            <Button HorizontalAlignment="Left" Content="Show custom dialog"
+                    IsEnabled="{Binding CanShowDialog}" Click="OnShowDialogClick" />
+            <WrapPanel>
+              <Button Margin="0,0,8,8" Content="Default dialog"
+                      IsEnabled="{Binding CanShowDialog}" Click="OnShowDefaultDialogClick" />
+              <Button Margin="0,0,8,8" Content="Three-button dialog"
+                      IsEnabled="{Binding CanShowDialog}" Click="OnShowThreeButtonDialogClick" />
+              <Button Margin="0,0,8,8" Content="Text input dialog"
+                      IsEnabled="{Binding CanShowDialog}" Click="OnShowInputDialogClick" />
+            </WrapPanel>
+            <TextBlock Text="{Binding DialogResult}" TextWrapping="Wrap" />
+            <Button HorizontalAlignment="Left" Content="Show toast"
+                    IsEnabled="{Binding CanShowPopup}" Click="OnShowToastClick" />
+            <Button HorizontalAlignment="Left" Content="Show snackbar"
+                    IsEnabled="{Binding CanShowPopup}" Click="OnShowSnackbarClick" />
+          </StackPanel>
+        </TabItem>
+      </TabControl>
+    </DockPanel>
+  </local:DrawerSheet>
 </UserControl>
