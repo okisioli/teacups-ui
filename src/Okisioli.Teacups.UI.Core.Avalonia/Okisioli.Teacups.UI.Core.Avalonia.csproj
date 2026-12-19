@@ -3,8 +3,8 @@
     <PropertyGroup>
         <Nullable>enable</Nullable>
         <ImplicitUsings>enable</ImplicitUsings>
-        <Version>0.17.0</Version>
-        <PackageReleaseNotes>Support modal dialogs that block outside presses and Back dismissal.</PackageReleaseNotes>
+        <Version>0.18.0</Version>
+        <PackageReleaseNotes>Split built-in dialog actions on mobile and add owned desktop modal dialogs.</PackageReleaseNotes>
         <AssemblyName>Okisioli.Teacups.UI.Core.Avalonia</AssemblyName>
         <RootNamespace>Okisioli.Teacups.UI.Core.Avalonia</RootNamespace>
         <PackageDescription>Avalonia implementation of the Okisioli.Teacups.UI abstractions.</PackageDescription>
@@ -14,6 +14,10 @@
       <PackageReference Include="Avalonia" />
       <ProjectReference Include="..\Okisioli.Teacups.UI.Controls.Avalonia\Okisioli.Teacups.UI.Controls.Avalonia.csproj" />
       <ProjectReference Include="..\Okisioli.Teacups.UI.Core\Okisioli.Teacups.UI.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Okisioli.Teacups.UI.Core.Avalonia.Tests" />
     </ItemGroup>
 
 </Project>
