@@ -91,6 +91,9 @@ public partial class GamepadButton : UserControl
     public static readonly StyledProperty<bool> RotateProperty =
         AvaloniaProperty.Register<GamepadButton, bool>(nameof(Rotate), true);
 
+    public static readonly StyledProperty<bool> ShowAllChoiceIconsProperty =
+        AvaloniaProperty.Register<GamepadButton, bool>(nameof(ShowAllChoiceIcons));
+
     public static readonly StyledProperty<GamepadButtonSelectionMode> SelectionModeProperty =
         AvaloniaProperty.Register<GamepadButton, GamepadButtonSelectionMode>(nameof(SelectionMode),
             GamepadButtonSelectionMode.ThreeChoice);
@@ -240,6 +243,13 @@ public partial class GamepadButton : UserControl
         set => SetValue(RotateProperty, value);
     }
 
+    /// <summary>Gets or sets whether every choice displays its icon while the picker is open.</summary>
+    public bool ShowAllChoiceIcons
+    {
+        get => GetValue(ShowAllChoiceIconsProperty);
+        set => SetValue(ShowAllChoiceIconsProperty, value);
+    }
+
     /// <summary>Gets or sets the available choices. Defaults to <see cref="GamepadButtonSelectionMode.ThreeChoice"/>.</summary>
     public GamepadButtonSelectionMode SelectionMode
     {
@@ -384,7 +394,7 @@ public partial class GamepadButton : UserControl
         Track.Width = Math.Min(Bounds.Width, last - first + Track.Height);
         TrackOutline.IsVisible = true;
         // Keep the choices in place underneath the moving thumb, including the anchored choice.
-        CenterChoiceBackdrop.IsVisible = IsDocked && !IsTwoChoice;
+        CenterChoiceBackdrop.IsVisible = !IsTwoChoice && (IsDocked || ShowAllChoiceIcons);
         LeftChoice.IsVisible = RightChoice.IsVisible = true;
         LeftChoice.Transitions = RightChoice.Transitions = [Transition(OpacityProperty, ChoiceFadeDuration)];
         LeftChoice.Opacity = RightChoice.Opacity = 1;
@@ -893,6 +903,7 @@ public partial class GamepadButton : UserControl
     private void UpdateIconGeometries()
     {
         ThumbIcon.Data = ChoiceIconGeometry(thumbIconChoice);
+        CenterChoiceIcon.Data = ChoiceIconGeometry(GamepadButtonSelection.Center);
         LeftChoiceIcon.Data = ChoiceIconGeometry(GamepadButtonSelection.Left);
         RightChoiceIcon.Data = ChoiceIconGeometry(GamepadButtonSelection.Right);
     }
