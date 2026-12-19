@@ -67,11 +67,13 @@
             <StackPanel Spacing="8">
               <TextBlock Classes="showcase-heading" Text="Rating Bar" />
               <CheckBox x:Name="AllowRatingClear" Content="Click the selected rating to clear it" />
+              <CheckBox x:Name="FillPreviewedRatingStars" Content="Fill stars that would be added" IsChecked="True" />
               <WrapPanel ItemSpacing="20" LineSpacing="8">
                 <StackPanel>
                   <TextBlock Text="Default stars" />
                   <local:RatingBar AutomationProperties.Name="Star rating"
                                    AllowClear="{Binding #AllowRatingClear.IsChecked, TargetNullValue=False}"
+                                   FillPreviewedStars="{Binding #FillPreviewedRatingStars.IsChecked, TargetNullValue=True}"
                                    Value="3" />
                 </StackPanel>
                 <StackPanel>
@@ -79,6 +81,7 @@
                   <local:RatingBar AutomationProperties.Name="Heart rating"
                                    MaxValue="3"
                                    AllowClear="{Binding #AllowRatingClear.IsChecked, TargetNullValue=False}"
+                                   FillPreviewedStars="{Binding #FillPreviewedRatingStars.IsChecked, TargetNullValue=True}"
                                    Value="2"
                                    StarBrush="#D44673"
                                    TintBorder="True"
