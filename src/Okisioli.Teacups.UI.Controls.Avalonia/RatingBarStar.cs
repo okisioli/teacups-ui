@@ -6,13 +6,15 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 /// <param name="Number">The rating selected by this option, from one through the bar maximum.</param>
 /// <param name="IsFilled">Whether this option falls within the selected rating.</param>
 /// <param name="Geometry">The geometry specified by the bar.</param>
-/// <param name="Fill">The interior brush for the current filled or empty state.</param>
-/// <param name="Stroke">The outline brush for the current filled or empty state.</param>
-/// <param name="StrokeThickness">The shared outline width in device-independent pixels.</param>
+/// <param name="StarBrush">The brush for filled stars and highlighted outlines.</param>
+/// <param name="IsPreviewed">Whether hovering previews adding this empty star.</param>
+/// <param name="IsDimmed">Whether hovering previews removing this filled star.</param>
+/// <param name="IsBorderTinted">Whether this empty star uses a translucent outline in the star brush.</param>
 public sealed record RatingBarStar(
     int Number,
     bool IsFilled,
     Geometry? Geometry,
-    IBrush? Fill,
-    IBrush? Stroke,
-    double StrokeThickness);
+    IBrush? StarBrush,
+    bool IsPreviewed,
+    bool IsDimmed,
+    bool IsBorderTinted);

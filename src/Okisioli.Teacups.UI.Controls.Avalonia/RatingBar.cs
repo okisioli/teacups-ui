@@ -4,6 +4,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Controls.Templates;
 using Avalonia.Data;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Media;
 
@@ -37,22 +38,11 @@ public sealed class RatingBar : TemplatedControl
     public static readonly StyledProperty<bool> AllowClearProperty =
         AvaloniaProperty.Register<RatingBar, bool>(nameof(AllowClear));
 
-    public static readonly StyledProperty<IBrush?> FilledFillProperty =
-        AvaloniaProperty.Register<RatingBar, IBrush?>(nameof(FilledFill));
+    public static readonly StyledProperty<IBrush?> StarBrushProperty =
+        AvaloniaProperty.Register<RatingBar, IBrush?>(nameof(StarBrush));
 
-    public static readonly StyledProperty<IBrush?> FilledStrokeProperty =
-        AvaloniaProperty.Register<RatingBar, IBrush?>(nameof(FilledStroke));
-
-    public static readonly StyledProperty<IBrush?> EmptyFillProperty =
-        AvaloniaProperty.Register<RatingBar, IBrush?>(nameof(EmptyFill));
-
-    public static readonly StyledProperty<IBrush?> EmptyStrokeProperty =
-        AvaloniaProperty.Register<RatingBar, IBrush?>(nameof(EmptyStroke));
-
-    public static readonly StyledProperty<double> StrokeThicknessProperty =
-        AvaloniaProperty.Register<RatingBar, double>(
-            nameof(StrokeThickness), defaultValue: 1.5,
-            validate: static value => double.IsFinite(value) && value >= 0);
+    public static readonly StyledProperty<bool> TintBorderProperty =
+        AvaloniaProperty.Register<RatingBar, bool>(nameof(TintBorder));
 
     public static readonly StyledProperty<Geometry?> StarGeometryProperty =
         AvaloniaProperty.Register<RatingBar, Geometry?>(nameof(StarGeometry));
@@ -62,6 +52,7 @@ public sealed class RatingBar : TemplatedControl
 
     private readonly List<RadioButton> stars = [];
     private Panel? starsPanel;
+    private int hoveredStar;
 
     /// <summary>
     /// Gets or sets the number of rating options. The default is five, with a range of three to ten.
@@ -90,39 +81,21 @@ public sealed class RatingBar : TemplatedControl
         set => SetValue(AllowClearProperty, value);
     }
 
-    /// <summary>Gets or sets the interior brush for rated stars.</summary>
-    public IBrush? FilledFill
+    /// <summary>Gets or sets the brush for filled stars and highlighted outlines.</summary>
+    public IBrush? StarBrush
     {
-        get => GetValue(FilledFillProperty);
-        set => SetValue(FilledFillProperty, value);
+        get => GetValue(StarBrushProperty);
+        set => SetValue(StarBrushProperty, value);
     }
 
-    /// <summary>Gets or sets the outline brush for rated stars.</summary>
-    public IBrush? FilledStroke
+    /// <summary>
+    /// Gets or sets whether empty stars use <see cref="StarBrush"/> at half opacity for their outlines.
+    /// The default is false and uses the theme's neutral outline.
+    /// </summary>
+    public bool TintBorder
     {
-        get => GetValue(FilledStrokeProperty);
-        set => SetValue(FilledStrokeProperty, value);
-    }
-
-    /// <summary>Gets or sets the interior brush for unrated stars.</summary>
-    public IBrush? EmptyFill
-    {
-        get => GetValue(EmptyFillProperty);
-        set => SetValue(EmptyFillProperty, value);
-    }
-
-    /// <summary>Gets or sets the outline brush for unrated stars.</summary>
-    public IBrush? EmptyStroke
-    {
-        get => GetValue(EmptyStrokeProperty);
-        set => SetValue(EmptyStrokeProperty, value);
-    }
-
-    /// <summary>Gets or sets the outline width in device-independent pixels for every star.</summary>
-    public double StrokeThickness
-    {
-        get => GetValue(StrokeThicknessProperty);
-        set => SetValue(StrokeThicknessProperty, value);
+        get => GetValue(TintBorderProperty);
+        set => SetValue(TintBorderProperty, value);
     }
 
     /// <summary>Gets or sets the geometry used by the default star visual.</summary>
@@ -152,6 +125,7 @@ public sealed class RatingBar : TemplatedControl
         }
 
         stars.Clear();
+        hoveredStar = 0;
         starsPanel = e.NameScope.Find<Panel>("PART_Stars");
         UpdateStarCount();
     }
@@ -173,10 +147,13 @@ public sealed class RatingBar : TemplatedControl
 
             UpdateStarCount();
         }
+        else if (change.Property == IsEffectivelyEnabledProperty && !IsEffectivelyEnabled)
+        {
+            SetHoveredStar(0);
+        }
         else if (change.Property == ValueProperty || change.Property == StarGeometryProperty ||
-                 change.Property == FilledFillProperty || change.Property == FilledStrokeProperty ||
-                 change.Property == EmptyFillProperty || change.Property == EmptyStrokeProperty ||
-                 change.Property == StrokeThicknessProperty || change.Property == StarTemplateProperty)
+                 change.Property == StarBrushProperty || change.Property == TintBorderProperty ||
+                 change.Property == StarTemplateProperty)
         {
             UpdateStars();
         }
@@ -201,6 +178,11 @@ public sealed class RatingBar : TemplatedControl
             return;
         }
 
+        if (hoveredStar > MaxValue)
+        {
+            hoveredStar = 0;
+        }
+
         while (stars.Count > MaxValue)
         {
             var star = stars[^1];
@@ -212,7 +194,7 @@ public sealed class RatingBar : TemplatedControl
         while (stars.Count < MaxValue)
         {
             int number = stars.Count + 1;
-            var star = new StarButton(this);
+            var star = new StarButton(this, number);
             AutomationProperties.SetName(star, number == 1 ? "1 star" : $"{number} stars");
             star.IsCheckedChanged += OnStarCheckedChanged;
             stars.Add(star);
@@ -220,6 +202,15 @@ public sealed class RatingBar : TemplatedControl
         }
 
         UpdateStars();
+    }
+
+    private void SetHoveredStar(int number)
+    {
+        if (hoveredStar != number)
+        {
+            hoveredStar = number;
+            UpdateStars();
+        }
     }
 
     private void UpdateStars()
@@ -232,15 +223,35 @@ public sealed class RatingBar : TemplatedControl
             bool filled = number <= value;
             star.SetCurrentValue(ToggleButton.IsCheckedProperty, number == value);
             star.SetCurrentValue(ContentControl.ContentTemplateProperty, StarTemplate);
+            bool previewed = !filled && number <= hoveredStar;
+            bool dimmed = filled && hoveredStar > 0 && number > hoveredStar;
             star.SetCurrentValue(ContentControl.ContentProperty, new RatingBarStar(
-                number, filled, StarGeometry, filled ? FilledFill : EmptyFill,
-                filled ? FilledStroke : EmptyStroke, StrokeThickness));
+                number, filled, StarGeometry, StarBrush, previewed, dimmed,
+                TintBorder && !filled && !previewed));
         }
     }
 
-    private sealed class StarButton(RatingBar owner) : RadioButton
+    private sealed class StarButton(RatingBar owner, int number) : RadioButton
     {
         protected override Type StyleKeyOverride => typeof(RadioButton);
+
+        protected override void OnPointerEntered(PointerEventArgs e)
+        {
+            base.OnPointerEntered(e);
+            if (IsEffectivelyEnabled && e.Pointer.Type == PointerType.Mouse)
+            {
+                owner.SetHoveredStar(number);
+            }
+        }
+
+        protected override void OnPointerExited(PointerEventArgs e)
+        {
+            base.OnPointerExited(e);
+            if (owner.hoveredStar == number && e.Pointer.Type == PointerType.Mouse)
+            {
+                owner.SetHoveredStar(0);
+            }
+        }
 
         protected override void Toggle()
         {

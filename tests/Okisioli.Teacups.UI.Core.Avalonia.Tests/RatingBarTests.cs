@@ -1,3 +1,4 @@
+using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
@@ -70,25 +71,20 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
         {
             Value = 1,
             StarGeometry = shape,
-            FilledFill = Brushes.Purple,
-            FilledStroke = Brushes.Black,
-            EmptyFill = Brushes.Transparent,
-            EmptyStroke = Brushes.Gray,
-            StrokeThickness = 2,
+            StarBrush = Brushes.Purple,
         };
 
         WithRatings(window =>
         {
             var stars = GetStars(rating);
-            var filled = Assert.Single(stars[0].GetVisualDescendants().OfType<AvaloniaPath>());
+            var filled = GetStarVisual(stars[0]);
             Assert.Same(shape, filled.Data);
             Assert.Same(Brushes.Purple, filled.Fill);
-            Assert.Same(Brushes.Black, filled.Stroke);
-            Assert.Equal(2, filled.StrokeThickness);
-            var empty = Assert.Single(stars[1].GetVisualDescendants().OfType<AvaloniaPath>());
-            Assert.Same(Brushes.Transparent, empty.Fill);
-            Assert.Same(Brushes.Gray, empty.Stroke);
-            Assert.Equal(2, empty.StrokeThickness);
+            Assert.Same(Brushes.Purple, filled.Stroke);
+            var empty = GetStarVisual(stars[1]);
+            Assert.Null(empty.Fill);
+            Assert.NotNull(empty.Stroke);
+            Assert.NotSame(Brushes.Purple, empty.Stroke);
 
             rating.StarTemplate = new FuncDataTemplate<RatingBarStar>((star, _) =>
                 new TextBlock { Text = star?.IsFilled == true ? "Rated" : "Unrated" });
@@ -165,6 +161,84 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
 
         return Task.CompletedTask;
     });
+
+    [Fact]
+    public Task Hover_OverEmptyOptions_PreviewsOutlinesWithoutChangingTheRating() => uiThread.RunAsync(() =>
+    {
+        var rating = new RatingBar { Value = 1, StarBrush = Brushes.Purple, TintBorder = true };
+
+        WithRatings(window =>
+        {
+            var stars = GetStars(rating);
+            var pointer = new Pointer(1, PointerType.Mouse, true);
+            AssertOutline(stars[1], Brushes.Purple, 0.5);
+
+            SetPointerOver(stars[2], window, pointer, true);
+            window.UpdateLayout();
+
+            AssertSelection(stars, 1);
+            AssertOutline(stars[1], Brushes.Purple, 1);
+            AssertOutline(stars[2], Brushes.Purple, 1);
+            AssertOutline(stars[3], Brushes.Purple, 0.5);
+
+            SetPointerOver(stars[2], window, pointer, false);
+            window.UpdateLayout();
+
+            AssertOutline(stars[1], Brushes.Purple, 0.5);
+            AssertOutline(stars[2], Brushes.Purple, 0.5);
+        }, rating);
+
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Hover_OverFilledOptions_DimsTrailingStarsWithoutHollowingThem() => uiThread.RunAsync(() =>
+    {
+        var rating = new RatingBar { Value = 4, StarBrush = Brushes.Purple };
+
+        WithRatings(window =>
+        {
+            var stars = GetStars(rating);
+            var pointer = new Pointer(1, PointerType.Mouse, true);
+            SetPointerOver(stars[1], window, pointer, true);
+            window.UpdateLayout();
+
+            AssertSelection(stars, 4);
+            Assert.Equal(1, GetStarVisual(stars[0]).Opacity);
+            Assert.Equal(1, GetStarVisual(stars[1]).Opacity);
+            Assert.Equal(0.5, GetStarVisual(stars[2]).Opacity);
+            Assert.Equal(0.5, GetStarVisual(stars[3]).Opacity);
+            Assert.Same(Brushes.Purple, GetStarVisual(stars[2]).Fill);
+            Assert.Same(Brushes.Purple, GetStarVisual(stars[3]).Fill);
+
+            SetPointerOver(stars[1], window, pointer, false);
+            window.UpdateLayout();
+
+            Assert.Equal(1, GetStarVisual(stars[2]).Opacity);
+            Assert.Equal(1, GetStarVisual(stars[3]).Opacity);
+        }, rating);
+
+        return Task.CompletedTask;
+    });
+
+    private static void SetPointerOver(RadioButton star, Window window, Pointer pointer, bool entered)
+    {
+        var pointerEvent = entered ? InputElement.PointerEnteredEvent : InputElement.PointerExitedEvent;
+        var properties = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.Other);
+        star.RaiseEvent(new PointerEventArgs(pointerEvent, star, pointer, window, default, 0,
+            properties, KeyModifiers.None));
+    }
+
+    private static void AssertOutline(RadioButton star, IBrush brush, double opacity)
+    {
+        var visual = GetStarVisual(star);
+        Assert.Null(visual.Fill);
+        Assert.Same(brush, visual.Stroke);
+        Assert.Equal(opacity, visual.Opacity);
+    }
+
+    private static AvaloniaPath GetStarVisual(RadioButton star) =>
+        Assert.Single(star.GetVisualDescendants().OfType<AvaloniaPath>());
 
     private static void Activate(RadioButton radioButton) =>
         radioButton.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Enter });

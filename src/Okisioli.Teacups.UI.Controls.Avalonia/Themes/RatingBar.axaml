@@ -4,6 +4,7 @@
   <ControlTheme x:Key="RatingBarStarButton" TargetType="RadioButton">
     <Setter Property="MinWidth" Value="44" />
     <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
         <Border x:Name="FocusTarget"
@@ -20,9 +21,6 @@
         </Border>
       </ControlTemplate>
     </Setter>
-    <Style Selector="^:pointerover /template/ Border#FocusTarget">
-      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
-    </Style>
     <Style Selector="^:focus-visible /template/ Border#FocusTarget">
       <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
     </Style>
@@ -32,10 +30,7 @@
   </ControlTheme>
 
   <ControlTheme x:Key="{x:Type local:RatingBar}" TargetType="local:RatingBar">
-    <Setter Property="FilledFill" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
-    <Setter Property="FilledStroke" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
-    <Setter Property="EmptyFill" Value="Transparent" />
-    <Setter Property="EmptyStroke" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+    <Setter Property="StarBrush" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
     <Setter Property="StarGeometry" Value="M 12,1 L 15.4,8 23,9.1 17.5,14.4 18.8,22 12,18.4 5.2,22 6.5,14.4 1,9.1 8.6,8 Z" />
     <Setter Property="StarTemplate">
       <DataTemplate x:DataType="local:RatingBarStar">
@@ -43,9 +38,26 @@
               Stretch="Uniform"
               StrokeJoin="Round"
               Data="{Binding Geometry}"
-              Fill="{Binding Fill}"
-              Stroke="{Binding Stroke}"
-              StrokeThickness="{Binding StrokeThickness}" />
+              StrokeThickness="1.5"
+              Classes.filled="{Binding IsFilled}"
+              Classes.previewed="{Binding IsPreviewed}"
+              Classes.dimmed="{Binding IsDimmed}"
+              Classes.tinted="{Binding IsBorderTinted}">
+          <Path.Styles>
+            <Style Selector="Path">
+              <Setter Property="Stroke" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+            </Style>
+            <Style Selector="Path.filled, Path.previewed, Path.tinted">
+              <Setter Property="Stroke" Value="{Binding StarBrush}" />
+            </Style>
+            <Style Selector="Path.filled">
+              <Setter Property="Fill" Value="{Binding StarBrush}" />
+            </Style>
+            <Style Selector="Path.tinted, Path.dimmed">
+              <Setter Property="Opacity" Value="0.5" />
+            </Style>
+          </Path.Styles>
+        </Path>
       </DataTemplate>
     </Setter>
     <Setter Property="Template">
