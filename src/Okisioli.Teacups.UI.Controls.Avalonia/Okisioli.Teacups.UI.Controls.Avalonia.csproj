@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <PackageId>Okisioli.Teacups.UI.Controls.Avalonia</PackageId>
-    <Version>0.24.0</Version>
+    <Version>0.25.0</Version>
     <Description>Reusable Avalonia control styles for Okisioli.Teacups applications.</Description>
-    <PackageReleaseNotes>GamepadButton stays in place during an upward drag to cancel.</PackageReleaseNotes>
+    <PackageReleaseNotes>GamepadButton cancels when dragging up or down. Adds two-choice mode and configurable choice icons, icon brushes, fades, and geometry. Refines GamepadButton selection animations and DrawerSheet styling.</PackageReleaseNotes>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>
 
