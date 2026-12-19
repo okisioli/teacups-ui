@@ -6,6 +6,8 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
+using Avalonia.Rendering.Composition;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Okisioli.Teacups.UI.Controls.Avalonia;
 using Xunit;
@@ -163,7 +165,7 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
     });
 
     [Fact]
-    public Task Hover_OverEmptyOptions_PreviewsOutlinesWithoutChangingTheRating() => uiThread.RunAsync(() =>
+    public Task Hover_OverEmptyOptions_PreviewsAdditionsWithoutChangingTheRating() => uiThread.RunAsync(() =>
     {
         var rating = new RatingBar { Value = 1, StarBrush = Brushes.Purple, TintBorder = true };
 
@@ -174,6 +176,16 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
             AssertOutline(stars[1], Brushes.Purple, 0.5);
 
             SetPointerOver(stars[2], window, pointer, true);
+            window.UpdateLayout();
+
+            AssertSelection(stars, 1);
+            Assert.Same(Brushes.Purple, GetStarVisual(stars[1]).Fill);
+            Assert.Equal(0.5, GetStarVisual(stars[1]).Opacity);
+            Assert.Same(Brushes.Purple, GetStarVisual(stars[2]).Fill);
+            Assert.Equal(0.5, GetStarVisual(stars[2]).Opacity);
+            AssertOutline(stars[3], Brushes.Purple, 0.5);
+
+            rating.FillPreviewedStars = false;
             window.UpdateLayout();
 
             AssertSelection(stars, 1);
@@ -192,7 +204,7 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
     });
 
     [Fact]
-    public Task Hover_OverFilledOptions_DimsTrailingStarsWithoutHollowingThem() => uiThread.RunAsync(() =>
+    public Task Hover_OverFilledOptions_PreviewsRemovalsWithoutChangingTheRating() => uiThread.RunAsync(() =>
     {
         var rating = new RatingBar { Value = 4, StarBrush = Brushes.Purple };
 
@@ -206,6 +218,13 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
             AssertSelection(stars, 4);
             Assert.Equal(1, GetStarVisual(stars[0]).Opacity);
             Assert.Equal(1, GetStarVisual(stars[1]).Opacity);
+            AssertOutline(stars[2], Brushes.Purple, 1);
+            AssertOutline(stars[3], Brushes.Purple, 1);
+
+            rating.FillPreviewedStars = false;
+            window.UpdateLayout();
+
+            AssertSelection(stars, 4);
             Assert.Equal(0.5, GetStarVisual(stars[2]).Opacity);
             Assert.Equal(0.5, GetStarVisual(stars[3]).Opacity);
             Assert.Same(Brushes.Purple, GetStarVisual(stars[2]).Fill);
@@ -220,6 +239,193 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
 
         return Task.CompletedTask;
     });
+
+    [Theory]
+    [InlineData(PointerType.Mouse)]
+    [InlineData(PointerType.Touch)]
+    public Task PointerDrag_AcrossOptions_PreviewsUntilRelease(PointerType pointerType) => uiThread.RunAsync(() =>
+    {
+        var source = new Border { Tag = 3 };
+        var rating = new RatingBar();
+        using var binding = rating.Bind(RatingBar.ValueProperty, new Binding(nameof(Control.Tag)) { Source = source });
+        WithRatings(window =>
+        {
+            var stars = GetStars(rating);
+            var pointer = new Pointer(1, pointerType, true);
+            AssertSelection(stars, 3);
+
+            PressStar(stars[3], window, pointer);
+            Assert.Same(rating, pointer.Captured);
+            Assert.True(Assert.IsType<RatingBarStar>(stars[3].Content).IsPreviewed);
+            Assert.Equal(3, source.Tag);
+
+            Point destination = GetStarCenter(stars[1], window);
+            MovePointer(rating, window, pointer, destination);
+            Assert.True(Assert.IsType<RatingBarStar>(stars[2].Content).IsDimmed);
+            Assert.False(Assert.IsType<RatingBarStar>(stars[3].Content).IsPreviewed);
+            Assert.Equal(3, source.Tag);
+            AssertSelection(stars, 3);
+
+            ReleasePointer(rating, window, pointer, destination);
+            Assert.Null(pointer.Captured);
+            Assert.Equal(2, source.Tag);
+            AssertSelection(stars, 2);
+        }, rating);
+
+        return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData(PointerType.Mouse, 0)]
+    [InlineData(PointerType.Mouse, 4)]
+    [InlineData(PointerType.Mouse, 5)]
+    [InlineData(PointerType.Touch, 0)]
+    [InlineData(PointerType.Touch, 4)]
+    [InlineData(PointerType.Touch, 5)]
+    public Task PointerDrag_OutsideRatingBar_CommitsPreviewOnRelease(PointerType pointerType, int expected) => uiThread.RunAsync(() =>
+    {
+        var rating = new RatingBar { Value = 2 };
+        WithRatings(window =>
+        {
+            var stars = GetStars(rating);
+            var pointer = new Pointer(1, pointerType, true);
+            var originalCursor = rating.Cursor;
+            PressStar(stars[2], window, pointer);
+
+            Point destination = expected switch
+            {
+                0 => GetStarCenter(stars[0], window) + new Vector(-60, -60),
+                5 => GetStarCenter(stars[4], window) + new Vector(60, -60),
+                _ => GetStarCenter(stars[3], window) + new Vector(0, 60),
+            };
+            MovePointer(rating, window, pointer, destination);
+            AssertSelection(stars, 2);
+            if (pointerType == PointerType.Mouse)
+            {
+                Assert.Equal("Hand", rating.Cursor?.ToString());
+            }
+
+            for (int index = 0; index < stars.Length; index++)
+            {
+                int number = index + 1;
+                var star = Assert.IsType<RatingBarStar>(stars[index].Content);
+                Assert.Equal(number > 2 && number <= expected, star.IsPreviewed);
+                Assert.Equal(number <= 2 && number > expected, star.IsDimmed);
+            }
+
+            ReleasePointer(rating, window, pointer, destination);
+            AssertSelection(stars, expected);
+            Assert.Null(pointer.Captured);
+            Assert.Same(originalCursor, rating.Cursor);
+        }, rating);
+
+        return Task.CompletedTask;
+    });
+
+    [Theory]
+    [InlineData(PointerType.Mouse)]
+    [InlineData(PointerType.Touch)]
+    public Task PointerSelection_WhenReleasedOnSelectedStar_ClearsOnlyWhenEnabled(PointerType pointerType) => uiThread.RunAsync(() =>
+    {
+        var rating = new RatingBar { Value = 3 };
+        WithRatings(window =>
+        {
+            var star = GetStars(rating)[2];
+            var pointer = new Pointer(1, pointerType, true);
+            Point center = GetStarCenter(star, window);
+
+            PressStar(star, window, pointer);
+            ReleasePointer(rating, window, pointer, center);
+            Assert.Equal(3, rating.Value);
+
+            rating.AllowClear = true;
+            PressStar(star, window, pointer);
+            Assert.Equal(3, rating.Value);
+            ReleasePointer(rating, window, pointer, center);
+            Assert.Equal(0, rating.Value);
+        }, rating);
+
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task PointerSelection_WhenCaptureIsLost_ClearsPreviewWithoutCommitting() => uiThread.RunAsync(() =>
+    {
+        var rating = new RatingBar { Value = 2 };
+        WithRatings(window =>
+        {
+            var star = GetStars(rating)[3];
+            var pointer = new Pointer(1, PointerType.Touch, true);
+            PressStar(star, window, pointer);
+            Assert.True(Assert.IsType<RatingBarStar>(star.Content).IsPreviewed);
+
+            pointer.Capture(null);
+            Assert.False(Assert.IsType<RatingBarStar>(star.Content).IsPreviewed);
+            ReleasePointer(rating, window, pointer, GetStarCenter(star, window));
+            Assert.Equal(2, rating.Value);
+        }, rating);
+
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task HitTest_OnEitherSideOfStarBoundary_HitsTheCorrespondingButton() => uiThread.RunAsync(async () =>
+    {
+        var rating = new RatingBar { Value = 2 };
+        var window = CreateRatingWindow(rating);
+        window.Opacity = 0.01;
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            var compositionVisual = ElementComposition.GetElementVisual(window);
+            Assert.NotNull(compositionVisual);
+            await compositionVisual.Compositor.RequestCommitAsync();
+
+            var stars = GetStars(rating);
+            var third = stars[2];
+            var fourth = stars[3];
+            AssertHitsStar(third, third.Bounds.Width - 0.5);
+            AssertHitsStar(fourth, 0.5);
+
+            void AssertHitsStar(RadioButton star, double x)
+            {
+                var point = star.TranslatePoint(new Point(x, star.Bounds.Height / 2), window);
+                Assert.NotNull(point);
+                var hit = window.InputHitTest(point.Value) as Visual;
+                Assert.Same(star, hit?.FindAncestorOfType<RadioButton>(includeSelf: true));
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    private static Point GetStarCenter(RadioButton star, Window window) =>
+        star.TranslatePoint(new Rect(star.Bounds.Size).Center, window)!.Value;
+
+    private static void PressStar(RadioButton star, Window window, Pointer pointer)
+    {
+        var press = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
+        star.RaiseEvent(new PointerPressedEventArgs(star, pointer, window, GetStarCenter(star, window), 0,
+            press, KeyModifiers.None));
+    }
+
+    private static void MovePointer(RatingBar rating, Window window, Pointer pointer, Point position)
+    {
+        var move = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
+        rating.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, rating, pointer, window, position,
+            1, move, KeyModifiers.None));
+    }
+
+    private static void ReleasePointer(RatingBar rating, Window window, Pointer pointer, Point position)
+    {
+        var release = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
+        rating.RaiseEvent(new PointerReleasedEventArgs(rating, pointer, window, position, 2,
+            release, KeyModifiers.None, MouseButton.Left));
+    }
 
     private static void SetPointerOver(RadioButton star, Window window, Pointer pointer, bool entered)
     {
@@ -259,6 +465,21 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
 
     private static void WithRatings(Action<Window> test, params RatingBar[] ratings)
     {
+        var window = CreateRatingWindow(ratings);
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            test(window);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static Window CreateRatingWindow(params RatingBar[] ratings)
+    {
         var panel = new StackPanel();
         foreach (var rating in ratings)
         {
@@ -276,16 +497,6 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
         var theme = new Uri("avares://Okisioli.Teacups.UI.Controls.Avalonia/Themes/RatingBar.axaml");
         window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
         window.Content = panel;
-
-        try
-        {
-            window.Show();
-            window.UpdateLayout();
-            test(window);
-        }
-        finally
-        {
-            window.Close();
-        }
+        return window;
     }
 }

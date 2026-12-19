@@ -87,9 +87,9 @@ public partial class MainWindow : UserControl
         var modal = ModalDialog.IsChecked == true;
         var viewModel = new DialogViewModel { IsFullScreen = fullScreen };
         var result = fullScreen
-            ? await dialogService.ShowFullScreenDialogAsync<DialogViewModel, DialogView>(viewModel, modal)
+            ? await dialogService.ShowFullScreenDialogAsync<DialogViewModel, DialogView>(viewModel)
             : await dialogService.ShowDialogAsync("Custom dialog",
-                dialog => dialog.View<DialogViewModel, DialogView>(viewModel).Positive("Confirm").Negative("Cancel"), modal);
+                dialog => dialog.View<DialogViewModel, DialogView>(viewModel).Confirm("Confirm").Cancel("Cancel"), modal);
         ShowDialogResult(result.Choice.ToString());
     }
 
@@ -98,11 +98,11 @@ public partial class MainWindow : UserControl
 
     private async void OnShowThreeButtonDialogClick(object? sender, RoutedEventArgs args) =>
         await ShowBuiltInDialogAsync("Unsaved changes", "Save your changes before closing?",
-            dialog => dialog.Positive("Save").Negative("Discard").Neutral("Cancel"));
+            dialog => dialog.Confirm("Save").Cancel("Cancel").Alternative("Discard"));
 
     private async void OnShowInputDialogClick(object? sender, RoutedEventArgs args) =>
         await ShowBuiltInDialogAsync("Rename project", "Enter a new project name.",
-            dialog => dialog.WithInput("Sample project").Positive("Rename").Negative("Cancel"));
+            dialog => dialog.WithInput("Sample project").Confirm("Rename").Cancel("Cancel"));
 
     private async Task ShowBuiltInDialogAsync(string title, string message, Action<DialogBuilder>? configure = null)
     {

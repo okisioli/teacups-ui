@@ -7,11 +7,11 @@ public enum DialogChoice
     Dismissed,
 
     /// <summary>The primary button was selected.</summary>
-    Positive,
+    Confirm,
 
-    /// <summary>The secondary button was selected.</summary>
-    Negative,
+    /// <summary>The cancel button was selected.</summary>
+    Cancel,
 
-    /// <summary>The additional button was selected.</summary>
-    Neutral
+    /// <summary>The alternative button was selected.</summary>
+    Alternative
 }

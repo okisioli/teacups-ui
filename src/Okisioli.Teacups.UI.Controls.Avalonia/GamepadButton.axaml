@@ -1,5 +1,6 @@
 <UserControl xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:converters="using:Avalonia.Data.Converters"
              x:Class="Okisioli.Teacups.UI.Controls.Avalonia.GamepadButton"
              x:Name="GamepadRoot"
              MinWidth="250.4" Height="116.8">
@@ -56,7 +57,11 @@
             </Grid>
             <Border x:Name="CenterChoiceBackdrop" Width="64" Height="64" CornerRadius="32"
                     HorizontalAlignment="{Binding #GamepadRoot.HorizontalContentAlignment}" VerticalAlignment="Center"
-                    Background="{Binding #GamepadRoot.CenterBrush}" IsVisible="False" IsHitTestVisible="False" />
+                    Background="{Binding #GamepadRoot.CenterBrush}" IsVisible="False" IsHitTestVisible="False">
+                <Path x:Name="CenterChoiceIcon" Width="22" Height="22" Stretch="Uniform"
+                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                      IsVisible="{Binding #GamepadRoot.ShowAllChoiceIcons}" Fill="{Binding #GamepadRoot.CenterIconBrush}" />
+            </Border>
             <Button x:Name="LeftChoice" Width="64" Height="64"
                     Theme="{StaticResource ThumbButtonTheme}"
                     Background="{Binding #GamepadRoot.LeftBrush}" Opacity="0"
@@ -67,8 +72,14 @@
                     <TranslateTransform />
                 </Button.RenderTransform>
                 <Path x:Name="LeftChoiceIcon" Width="22" Height="22" Stretch="Uniform"
-                      IsVisible="{Binding #LeftChoice.IsFocused}"
-                      Fill="{Binding #GamepadRoot.LeftIconBrush}" />
+                      Fill="{Binding #GamepadRoot.LeftIconBrush}">
+                    <Path.IsVisible>
+                        <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
+                            <Binding ElementName="GamepadRoot" Path="ShowAllChoiceIcons" />
+                            <Binding ElementName="LeftChoice" Path="IsFocused" />
+                        </MultiBinding>
+                    </Path.IsVisible>
+                </Path>
             </Button>
             <Button x:Name="RightChoice" Width="64" Height="64"
                     Theme="{StaticResource ThumbButtonTheme}"
@@ -80,8 +91,14 @@
                     <TranslateTransform />
                 </Button.RenderTransform>
                 <Path x:Name="RightChoiceIcon" Width="22" Height="22" Stretch="Uniform"
-                      IsVisible="{Binding #RightChoice.IsFocused}"
-                      Fill="{Binding #GamepadRoot.RightIconBrush}" />
+                      Fill="{Binding #GamepadRoot.RightIconBrush}">
+                    <Path.IsVisible>
+                        <MultiBinding Converter="{x:Static converters:BoolConverters.Or}">
+                            <Binding ElementName="GamepadRoot" Path="ShowAllChoiceIcons" />
+                            <Binding ElementName="RightChoice" Path="IsFocused" />
+                        </MultiBinding>
+                    </Path.IsVisible>
+                </Path>
             </Button>
         </Grid>
         <Grid x:Name="ThumbLayer" Width="64" Height="64" ZIndex="1"

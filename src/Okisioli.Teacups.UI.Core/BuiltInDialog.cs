@@ -14,9 +14,13 @@ internal sealed class BuiltInDialog : IDialogViewModel
         Body = builder.Body;
         HasInput = builder.InitialInput is not null;
         InputText = builder.InitialInput;
-        NeutralLabel = builder.NeutralLabel;
-        NegativeLabel = builder.NegativeLabel;
-        PositiveLabel = HasNeutral || HasNegative ? builder.PositiveLabel : builder.PositiveLabel ?? "OK";
+        AlternativeLabel = builder.AlternativeLabel;
+        CancelLabel = builder.CancelLabel;
+        if (builder.ConfirmLabel is null && (HasAlternative || HasCancel))
+            throw new ArgumentException("Configure a Confirm action when adding Cancel or Alternative.", nameof(configure));
+
+        ConfirmLabel = builder.ConfirmLabel ?? "OK";
+        EnterToConfirm = builder.EnterToConfirm;
     }
 
     public string Title { get; }
@@ -31,12 +35,12 @@ internal sealed class BuiltInDialog : IDialogViewModel
         set => field = HasInput ? value ?? string.Empty : null;
     }
 
-    public string? NeutralLabel { get; }
-    public string? NegativeLabel { get; }
-    public string? PositiveLabel { get; }
-    public bool HasNeutral => NeutralLabel is not null;
-    public bool HasNegative => NegativeLabel is not null;
-    public bool HasPositive => PositiveLabel is not null;
+    public string? AlternativeLabel { get; }
+    public string? CancelLabel { get; }
+    public string ConfirmLabel { get; }
+    public bool HasAlternative => AlternativeLabel is not null;
+    public bool HasCancel => CancelLabel is not null;
+    public bool EnterToConfirm { get; }
 
     public event EventHandler<DialogResultEventArgs>? CloseRequested;
 

@@ -11,8 +11,8 @@ namespace Okisioli.Teacups.UI.Core.WPF;
 /// <param name="dispatcher">The dispatcher for the WPF UI thread.</param>
 /// <remarks>
 /// The dialog centers on the active application window on the supplied dispatcher, or on the screen
-/// when there is no such window. Closing the window or pressing Escape cancels the dialog.
-/// The positive button is the default action for Enter.
+/// when there is no such window. Escape dismisses modeless dialogs.
+/// Enter invokes the confirmation action when enabled.
 /// </remarks>
 public class DialogService(Dispatcher dispatcher) : IDialogService
 {
@@ -30,7 +30,7 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
     }
 
     /// <inheritdoc />
-    public Task<DialogResult> ShowFullScreenDialogAsync<TViewModel, TView>(TViewModel viewModel, bool modal = false)
+    public Task<DialogResult> ShowFullScreenDialogAsync<TViewModel, TView>(TViewModel viewModel)
         where TViewModel : IDialogViewModel
         where TView : class, new() =>
         Task.FromException<DialogResult>(new NotSupportedException("Full-screen dialogs are only supported on Avalonia."));
@@ -51,7 +51,7 @@ public class DialogService(Dispatcher dispatcher) : IDialogService
                 view.BodyHost.Content = (UserControl)body.Create();
             }
 
-            var window = new DialogWindow
+            var window = new DialogWindow(modal)
             {
                 Title = dialog.Title,
                 Content = view

@@ -6,11 +6,11 @@ public sealed class DialogResultEventArgs(DialogResult outcome) : EventArgs
 {
     /// <summary>Creates an acceptance or cancellation request for a custom dialog.</summary>
     public DialogResultEventArgs(bool result)
-        : this(new DialogResult(result ? DialogChoice.Positive : DialogChoice.Negative)) { }
+        : this(new DialogResult(result ? DialogChoice.Confirm : DialogChoice.Cancel)) { }
 
     /// <summary>Gets the requested outcome.</summary>
     public DialogResult Outcome { get; } = outcome;
 
     /// <summary>Gets whether the dialog should be accepted.</summary>
-    public bool Result => Outcome.Choice == DialogChoice.Positive;
+    public bool Result => Outcome.Choice == DialogChoice.Confirm;
 }

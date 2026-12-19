@@ -15,8 +15,6 @@ public sealed class DialogActionLayoutTests(AvaloniaUiThread uiThread)
     [InlineData(true, true, true, false, 360)]
     [InlineData(true, false, true, false, 360)]
     [InlineData(false, true, true, false, 360)]
-    [InlineData(true, true, false, false, 360)]
-    [InlineData(true, false, false, false, 360)]
     [InlineData(false, false, false, false, 360)]
     [InlineData(true, true, true, true, 240)]
     public Task ShowDialogAsync_MobileActions_UseAvailableWidth(
@@ -30,17 +28,16 @@ public sealed class DialogActionLayoutTests(AvaloniaUiThread uiThread)
             try
             {
                 window.Show();
-                var service = new DialogService(root.DialogNavigationPage, root.DialogSheet,
-                    confirmOnBackNavigation: false);
+                var service = new DialogService(root.DialogNavigationPage, root.DialogSheet);
                 var suffix = longLabels ? string.Concat(Enumerable.Repeat(" with the current settings", 4)) : "";
                 var result = service.ShowDialogAsync("Settings", dialog =>
                 {
                     if (neutral)
-                        dialog.Neutral("Back" + suffix);
+                        dialog.Alternative("Back" + suffix);
                     if (negative)
-                        dialog.Negative("Discard" + suffix);
+                        dialog.Cancel("Discard" + suffix);
                     if (positive)
-                        dialog.Positive("Apply" + suffix);
+                        dialog.Confirm("Apply" + suffix);
                 });
 
                 window.UpdateLayout();
@@ -58,11 +55,10 @@ public sealed class DialogActionLayoutTests(AvaloniaUiThread uiThread)
                 var buttons = actions.Children.OfType<Button>().Where(button => button.IsVisible).ToArray();
                 var expected = new List<DialogChoice>();
                 if (neutral)
-                    expected.Add(DialogChoice.Neutral);
+                    expected.Add(DialogChoice.Alternative);
                 if (negative)
-                    expected.Add(DialogChoice.Negative);
-                if (positive || (!neutral && !negative))
-                    expected.Add(DialogChoice.Positive);
+                    expected.Add(DialogChoice.Cancel);
+                expected.Add(DialogChoice.Confirm);
                 Assert.Equal(expected, buttons.Select(button => Assert.IsType<DialogChoice>(button.Tag)));
 
                 foreach (var button in buttons)
@@ -75,8 +71,7 @@ public sealed class DialogActionLayoutTests(AvaloniaUiThread uiThread)
 
                 if (neutral)
                     Assert.Equal(buttons[0].Margin.Left, buttons[0].Bounds.Left);
-                if (expected[^1] != DialogChoice.Neutral)
-                    Assert.Equal(width - buttons[^1].Margin.Right, buttons[^1].Bounds.Right);
+                Assert.Equal(width - buttons[^1].Margin.Right, buttons[^1].Bounds.Right);
 
                 for (var index = 1; index < buttons.Length; index++)
                 {

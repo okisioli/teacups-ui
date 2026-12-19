@@ -7,18 +7,20 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="Template">
       <ControlTemplate>
-        <Border x:Name="FocusTarget"
-                Background="Transparent"
-                BorderThickness="1"
-                CornerRadius="4"
-                Padding="4">
-          <ContentPresenter x:Name="PART_ContentPresenter"
-                            Content="{TemplateBinding Content}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}"
-                            HorizontalContentAlignment="Center"
-                            VerticalContentAlignment="Center"
-                            IsHitTestVisible="False" />
-        </Border>
+        <!-- Keep the entire button hit-testable around the rounded focus border. -->
+        <Grid Background="Transparent">
+          <Border x:Name="FocusTarget"
+                  BorderThickness="1"
+                  CornerRadius="4"
+                  Padding="4"
+                  IsHitTestVisible="False">
+            <ContentPresenter x:Name="PART_ContentPresenter"
+                              Content="{TemplateBinding Content}"
+                              ContentTemplate="{TemplateBinding ContentTemplate}"
+                              HorizontalContentAlignment="Center"
+                              VerticalContentAlignment="Center" />
+          </Border>
+        </Grid>
       </ControlTemplate>
     </Setter>
     <Style Selector="^:focus-visible /template/ Border#FocusTarget">
@@ -42,6 +44,7 @@
               Classes.filled="{Binding IsFilled}"
               Classes.previewed="{Binding IsPreviewed}"
               Classes.dimmed="{Binding IsDimmed}"
+              Classes.fill-preview="{Binding FillPreviewedStars}"
               Classes.tinted="{Binding IsBorderTinted}">
           <Path.Styles>
             <Style Selector="Path">
@@ -50,11 +53,15 @@
             <Style Selector="Path.filled, Path.previewed, Path.tinted">
               <Setter Property="Stroke" Value="{Binding StarBrush}" />
             </Style>
-            <Style Selector="Path.filled">
+            <Style Selector="Path.filled, Path.fill-preview.previewed">
               <Setter Property="Fill" Value="{Binding StarBrush}" />
             </Style>
-            <Style Selector="Path.tinted, Path.dimmed">
+            <Style Selector="Path.tinted, Path.dimmed, Path.fill-preview.previewed">
               <Setter Property="Opacity" Value="0.5" />
+            </Style>
+            <Style Selector="Path.fill-preview.dimmed">
+              <Setter Property="Fill" Value="{x:Null}" />
+              <Setter Property="Opacity" Value="1" />
             </Style>
           </Path.Styles>
         </Path>
@@ -71,5 +78,8 @@
         </WrapPanel>
       </ControlTemplate>
     </Setter>
+    <Style Selector="^:dragging">
+      <Setter Property="Cursor" Value="Hand" />
+    </Style>
   </ControlTheme>
 </ResourceDictionary>

@@ -303,6 +303,7 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
         {
             SelectionMode = mode,
             Rotate = rotate,
+            ShowAllChoiceIcons = true,
             IconGeometry = shared,
             CenterIconGeometry = center,
             LeftIconGeometry = left,
@@ -330,6 +331,10 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             Assert.Same(shared, thumbIcon.Data);
             Assert.Same(left, leftIcon.Data);
             Assert.Same(shared, rightIcon.Data);
+            var centerBackdrop = gamepad.FindControl<Border>("CenterChoiceBackdrop")!;
+            var centerIcon = gamepad.FindControl<AvaloniaPath>("CenterChoiceIcon")!;
+            Assert.False(centerBackdrop.IsVisible);
+            Assert.Same(mode == GamepadButtonSelectionMode.ThreeChoice ? center : shared, centerIcon.Data);
 
             var pointer = new Pointer(1, PointerType.Mouse, true);
             Point start = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value;
@@ -337,6 +342,9 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             var move = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
             thumb.RaiseEvent(new PointerPressedEventArgs(thumb, pointer, window, start, 0, press, KeyModifiers.None));
             Assert.Same(mode == GamepadButtonSelectionMode.ThreeChoice ? center : shared, thumbIcon.Data);
+            Assert.True(leftIcon.IsVisible);
+            Assert.True(rightIcon.IsVisible);
+            Assert.Equal(mode == GamepadButtonSelectionMode.ThreeChoice, centerBackdrop.IsVisible);
 
             gamepad.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, gamepad, pointer, window,
                 start + new Vector(offset, 0), 1, move, KeyModifiers.None));
