@@ -63,6 +63,29 @@
             </StackPanel>
           </Grid>
 
+          <Grid Classes="showcase" AutomationProperties.Name="Rating Bar">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="showcase-heading" Text="Rating Bar" />
+              <WrapPanel ItemSpacing="20" LineSpacing="8">
+                <StackPanel>
+                  <TextBlock Text="Default stars" />
+                  <local:RatingBar AutomationProperties.Name="Star rating" Value="3" />
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Branded hearts" />
+                  <local:RatingBar AutomationProperties.Name="Heart rating"
+                                   Value="2"
+                                   FilledFill="#D44673"
+                                   FilledStroke="#A32A54"
+                                   EmptyFill="#20D44673"
+                                   EmptyStroke="#AE5675"
+                                   StrokeThickness="1.75"
+                                   StarGeometry="M 12,21 C 10,19 1,13 1,7.5 C 1,2.1 8,0.5 12,5.5 C 16,0.5 23,2.1 23,7.5 C 23,13 14,19 12,21 Z" />
+                </StackPanel>
+              </WrapPanel>
+            </StackPanel>
+          </Grid>
+
           <Grid Classes="showcase" AutomationProperties.Name="Gamepad Button">
             <StackPanel Spacing="8">
               <TextBlock Classes="showcase-heading" Text="Gamepad Button" />

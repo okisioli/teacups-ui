@@ -1,0 +1,73 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:Okisioli.Teacups.UI.Controls.Avalonia">
+  <ControlTheme x:Key="RatingBarStarButton" TargetType="RadioButton">
+    <Setter Property="MinWidth" Value="44" />
+    <Setter Property="MinHeight" Value="44" />
+    <Setter Property="Template">
+      <ControlTemplate>
+        <Border x:Name="FocusTarget"
+                Background="Transparent"
+                BorderThickness="1"
+                CornerRadius="4"
+                Padding="4">
+          <ContentPresenter x:Name="PART_ContentPresenter"
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            HorizontalContentAlignment="Center"
+                            VerticalContentAlignment="Center"
+                            IsHitTestVisible="False" />
+        </Border>
+      </ControlTemplate>
+    </Setter>
+    <Style Selector="^:pointerover /template/ Border#FocusTarget">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundBaseLowBrush}" />
+    </Style>
+    <Style Selector="^:focus-visible /template/ Border#FocusTarget">
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseHighBrush}" />
+    </Style>
+    <Style Selector="^:disabled">
+      <Setter Property="Opacity" Value="0.5" />
+    </Style>
+  </ControlTheme>
+
+  <ControlTheme x:Key="{x:Type local:RatingBar}" TargetType="local:RatingBar">
+    <Setter Property="FilledFill" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Setter Property="FilledStroke" Value="{DynamicResource SystemControlHighlightAccentBrush}" />
+    <Setter Property="EmptyFill" Value="Transparent" />
+    <Setter Property="EmptyStroke" Value="{DynamicResource SystemControlForegroundBaseMediumBrush}" />
+    <Setter Property="StarGeometry" Value="M 12,1 L 15.4,8 23,9.1 17.5,14.4 18.8,22 12,18.4 5.2,22 6.5,14.4 1,9.1 8.6,8 Z" />
+    <Setter Property="StarTemplate">
+      <DataTemplate x:DataType="local:RatingBarStar">
+        <Path Width="24" Height="24"
+              Stretch="Uniform"
+              StrokeJoin="Round"
+              Data="{Binding Geometry}"
+              Fill="{Binding Fill}"
+              Stroke="{Binding Stroke}"
+              StrokeThickness="{Binding StrokeThickness}" />
+      </DataTemplate>
+    </Setter>
+    <Setter Property="Template">
+      <ControlTemplate>
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Left">
+          <RadioButton x:Name="PART_Star1" AutomationProperties.Name="1 star"
+                       Theme="{StaticResource RatingBarStarButton}"
+                       ContentTemplate="{TemplateBinding StarTemplate}" />
+          <RadioButton x:Name="PART_Star2" AutomationProperties.Name="2 stars"
+                       Theme="{StaticResource RatingBarStarButton}"
+                       ContentTemplate="{TemplateBinding StarTemplate}" />
+          <RadioButton x:Name="PART_Star3" AutomationProperties.Name="3 stars"
+                       Theme="{StaticResource RatingBarStarButton}"
+                       ContentTemplate="{TemplateBinding StarTemplate}" />
+          <RadioButton x:Name="PART_Star4" AutomationProperties.Name="4 stars"
+                       Theme="{StaticResource RatingBarStarButton}"
+                       ContentTemplate="{TemplateBinding StarTemplate}" />
+          <RadioButton x:Name="PART_Star5" AutomationProperties.Name="5 stars"
+                       Theme="{StaticResource RatingBarStarButton}"
+                       ContentTemplate="{TemplateBinding StarTemplate}" />
+        </StackPanel>
+      </ControlTemplate>
+    </Setter>
+  </ControlTheme>
+</ResourceDictionary>
