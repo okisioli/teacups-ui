@@ -63,6 +63,31 @@
             </StackPanel>
           </Grid>
 
+          <Grid Classes="showcase" AutomationProperties.Name="Rating Bar">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="showcase-heading" Text="Rating Bar" />
+              <CheckBox x:Name="AllowRatingClear" Content="Click the selected rating to clear it" />
+              <WrapPanel ItemSpacing="20" LineSpacing="8">
+                <StackPanel>
+                  <TextBlock Text="Default stars" />
+                  <local:RatingBar AutomationProperties.Name="Star rating"
+                                   AllowClear="{Binding #AllowRatingClear.IsChecked, TargetNullValue=False}"
+                                   Value="3" />
+                </StackPanel>
+                <StackPanel>
+                  <TextBlock Text="Branded hearts" />
+                  <local:RatingBar AutomationProperties.Name="Heart rating"
+                                   MaxValue="3"
+                                   AllowClear="{Binding #AllowRatingClear.IsChecked, TargetNullValue=False}"
+                                   Value="2"
+                                   StarBrush="#D44673"
+                                   TintBorder="True"
+                                   StarGeometry="M 12,21 C 10,19 1,13 1,7.5 C 1,2.1 8,0.5 12,5.5 C 16,0.5 23,2.1 23,7.5 C 23,13 14,19 12,21 Z" />
+                </StackPanel>
+              </WrapPanel>
+            </StackPanel>
+          </Grid>
+
           <Grid Classes="showcase" AutomationProperties.Name="Gamepad Button">
             <StackPanel Spacing="8">
               <TextBlock Classes="showcase-heading" Text="Gamepad Button" />

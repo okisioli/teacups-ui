@@ -35,7 +35,7 @@
                     Tag="{x:Static core:DialogChoice.Alternative}" Click="Choose" />
             <Button Classes="dialog-action" Content="{Binding CancelLabel}" IsVisible="{Binding HasCancel}"
                     Tag="{x:Static core:DialogChoice.Cancel}" Click="Choose" />
-            <Button Classes="dialog-action" Content="{Binding ConfirmLabel}"
+            <Button Classes="dialog-action accent" Content="{Binding ConfirmLabel}"
                     Tag="{x:Static core:DialogChoice.Confirm}" Click="Choose" />
         </local:DialogActionPanel>
     </StackPanel>
