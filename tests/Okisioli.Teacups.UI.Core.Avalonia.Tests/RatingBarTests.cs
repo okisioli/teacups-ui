@@ -6,6 +6,8 @@ using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
+using Avalonia.Rendering.Composition;
+using Avalonia.Threading;
 using Avalonia.VisualTree;
 using Okisioli.Teacups.UI.Controls.Avalonia;
 using Xunit;
@@ -238,6 +240,41 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
         return Task.CompletedTask;
     });
 
+    [Fact]
+    public Task HitTest_OnEitherSideOfStarBoundary_HitsTheCorrespondingButton() => uiThread.RunAsync(async () =>
+    {
+        var rating = new RatingBar { Value = 2 };
+        var window = CreateRatingWindow(rating);
+        window.Opacity = 0.01;
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+            var compositionVisual = ElementComposition.GetElementVisual(window);
+            Assert.NotNull(compositionVisual);
+            await compositionVisual.Compositor.RequestCommitAsync();
+
+            var stars = GetStars(rating);
+            var third = stars[2];
+            var fourth = stars[3];
+            AssertHitsStar(third, third.Bounds.Width - 0.5);
+            AssertHitsStar(fourth, 0.5);
+
+            void AssertHitsStar(RadioButton star, double x)
+            {
+                var point = star.TranslatePoint(new Point(x, star.Bounds.Height / 2), window);
+                Assert.NotNull(point);
+                var hit = window.InputHitTest(point.Value) as Visual;
+                Assert.Same(star, hit?.FindAncestorOfType<RadioButton>(includeSelf: true));
+            }
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
     private static void SetPointerOver(RadioButton star, Window window, Pointer pointer, bool entered)
     {
         var pointerEvent = entered ? InputElement.PointerEnteredEvent : InputElement.PointerExitedEvent;
@@ -276,6 +313,21 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
 
     private static void WithRatings(Action<Window> test, params RatingBar[] ratings)
     {
+        var window = CreateRatingWindow(ratings);
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            test(window);
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
+    private static Window CreateRatingWindow(params RatingBar[] ratings)
+    {
         var panel = new StackPanel();
         foreach (var rating in ratings)
         {
@@ -293,16 +345,6 @@ public sealed class RatingBarTests(AvaloniaUiThread uiThread)
         var theme = new Uri("avares://Okisioli.Teacups.UI.Controls.Avalonia/Themes/RatingBar.axaml");
         window.Resources.MergedDictionaries.Add(new ResourceInclude(theme) { Source = theme });
         window.Content = panel;
-
-        try
-        {
-            window.Show();
-            window.UpdateLayout();
-            test(window);
-        }
-        finally
-        {
-            window.Close();
-        }
+        return window;
     }
 }
