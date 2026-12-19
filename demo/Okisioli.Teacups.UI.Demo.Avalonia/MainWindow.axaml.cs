@@ -115,7 +115,7 @@ public partial class MainWindow : UserControl
         {
             dialog.Message(message);
             configure?.Invoke(dialog);
-        });
+        }, modal: ModalDialog.IsChecked == true);
         ShowDialogResult(result.InputText is { } text
             ? $"{result.Choice} · Entered text: \"{text}\""
             : result.Choice.ToString());
