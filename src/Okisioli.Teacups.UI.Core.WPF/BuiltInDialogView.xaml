@@ -44,6 +44,7 @@
                         Visibility="{Binding HasNegative, Converter={StaticResource BooleanToVisibility}}"
                         Tag="{x:Static core:DialogChoice.Negative}" Click="Choose" />
                 <Button Style="{StaticResource DialogAction}" Content="{Binding PositiveLabel}"
+                        Background="{DynamicResource {x:Static SystemColors.AccentColorBrushKey}}"
                         Visibility="{Binding HasPositive, Converter={StaticResource BooleanToVisibility}}"
                         Tag="{x:Static core:DialogChoice.Positive}" IsDefault="True" Click="Choose" />
             </WrapPanel>
