@@ -275,7 +275,7 @@
                    TextWrapping="Wrap"
                    Text="Open a centered or full-screen dialog." />
         <CheckBox x:Name="FullScreenDialog" Content="Full screen" />
-        <CheckBox x:Name="ModalDialog" Content="Modal" />
+        <CheckBox x:Name="ModalDialog" Content="Modal" IsEnabled="{Binding !#FullScreenDialog.IsChecked}" />
         <Button HorizontalAlignment="Left" Content="Show custom dialog"
                 IsEnabled="{Binding CanShowDialog}" Click="OnShowDialogClick" />
         <WrapPanel>

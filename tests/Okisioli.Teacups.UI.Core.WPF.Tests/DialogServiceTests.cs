@@ -1,5 +1,6 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Threading;
 using Xunit;
@@ -11,10 +12,10 @@ public sealed class DialogServiceTests
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(15);
 
     [Theory]
-    [InlineData(DialogChoice.Positive, false, null)]
-    [InlineData(DialogChoice.Positive, true, "")]
-    [InlineData(DialogChoice.Negative, true, "Edited")]
-    [InlineData(DialogChoice.Neutral, true, "Edited")]
+    [InlineData(DialogChoice.Confirm, false, null)]
+    [InlineData(DialogChoice.Confirm, true, "")]
+    [InlineData(DialogChoice.Cancel, true, "Edited")]
+    [InlineData(DialogChoice.Alternative, true, "Edited")]
     [InlineData(DialogChoice.Dismissed, true, "Edited")]
     public Task ShowDialogAsync_BuiltInDialog_ReturnsChoiceAndFinalInput(
         DialogChoice choice, bool withInput, string? finalText)
@@ -26,7 +27,7 @@ public sealed class DialogServiceTests
             {
                 dialog.Message("Enter a name.");
                 if (withInput)
-                    dialog.WithInput("Original").Positive("Rename").Negative("Cancel").Neutral("Skip");
+                    dialog.WithInput("Original").Confirm("Rename").Cancel("Cancel").Alternative("Skip");
             }
             var result = choice == DialogChoice.Dismissed
                 ? service.ShowDialogAsync("Rename", Configure, modal: false)
@@ -67,14 +68,26 @@ public sealed class DialogServiceTests
                         return;
                     }
 
+                    if (choice == DialogChoice.Confirm && withInput)
+                    {
+                        var cancel = Assert.Single(buttons, button => Equals(button.Tag, DialogChoice.Cancel));
+                        var enter = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, Key.Enter)
+                        {
+                            RoutedEvent = Keyboard.PreviewKeyDownEvent
+                        };
+                        cancel.RaiseEvent(enter);
+                        Assert.True(enter.Handled);
+                        return;
+                    }
+
                     var label = choice switch
                     {
-                        DialogChoice.Negative => "Cancel",
-                        DialogChoice.Neutral => "Skip",
+                        DialogChoice.Cancel => "Cancel",
+                        DialogChoice.Alternative => "Skip",
                         _ => withInput ? "Rename" : "OK"
                     };
                     var button = Assert.Single(buttons, button => Equals(button.Content, label));
-                    Assert.Equal(choice == DialogChoice.Positive, button.IsDefault);
+                    Assert.Equal(choice == DialogChoice.Confirm, button.IsDefault);
                     button.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
                 }
                 catch
@@ -101,13 +114,32 @@ public sealed class DialogServiceTests
             Assert.Equal(expectedModal, ComponentDispatcher.IsThreadModal);
             viewModel.RequestClose(confirm);
             viewModel.RequestClose(!confirm);
-        }, confirm ? DialogChoice.Positive : DialogChoice.Negative, modal: modal);
+        }, confirm ? DialogChoice.Confirm : DialogChoice.Cancel, modal: modal);
     }
 
     [Fact]
     public Task ShowDialogAsync_WindowClosed_ReturnsDismissed()
     {
         return RunDialogTestAsync((window, _) => window.Close(), expectedResult: DialogChoice.Dismissed);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task ShowDialogAsync_Escape_OnlyDismissesModelessWindow(bool modal)
+    {
+        return RunDialogTestAsync((window, model) =>
+        {
+            var args = new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window)!, 0, Key.Escape)
+            {
+                RoutedEvent = Keyboard.KeyDownEvent
+            };
+            window.RaiseEvent(args);
+            Assert.True(args.Handled);
+            Assert.Equal(modal, window.IsVisible);
+            if (modal)
+                model.RequestClose(true);
+        }, modal ? DialogChoice.Confirm : DialogChoice.Dismissed, modal);
     }
 
     [Fact]

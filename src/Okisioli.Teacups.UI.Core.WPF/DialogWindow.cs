@@ -5,20 +5,19 @@ namespace Okisioli.Teacups.UI.Core.WPF;
 
 internal sealed class DialogWindow : Window
 {
-    public DialogWindow()
+    public DialogWindow(bool modal)
     {
         SizeToContent = SizeToContent.WidthAndHeight;
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
-        PreviewKeyDown += OnPreviewKeyDown;
-    }
-
-    private void OnPreviewKeyDown(object sender, KeyEventArgs args)
-    {
-        if (args.Key == Key.Escape)
+        KeyDown += (_, args) =>
         {
+            if (args.Key != Key.Escape)
+                return;
+
             args.Handled = true;
-            Close();
-        }
+            if (!modal)
+                Close();
+        };
     }
 }

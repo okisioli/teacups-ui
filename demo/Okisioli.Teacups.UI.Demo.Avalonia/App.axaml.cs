@@ -32,7 +32,7 @@ public partial class App : Application
     {
         var root = new RootView();
         var dialogService = new DialogService(
-            root.DialogNavigationPage, root.DialogSheet, confirmOnBackNavigation: false);
+            root.DialogNavigationPage, root.DialogSheet);
         var popupService = new PopupService(root);
         root.MainContent = new MainWindow(dialogService, popupService);
         return root;
