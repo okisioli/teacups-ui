@@ -16,6 +16,20 @@ A (hopefully) growing collection of small, narrow-focused, **reusable UI buildin
 - Even though there's lots of OSS or paid "control packs" for both WPF and Avalonia, they're overkill for most of what I'm building
 - I'd rather build my own foundation, with my own opinionated choices, and let it evolve over time
 
+### A rant about XAML behaviors
+
+This was the final straw that convinced me that I need my own mini library. Want XAML behaviors? Take your pick:
+
+| NuGet package | CLR namespace(s) |
+|---|---|
+| `Microsoft.Xaml.Behaviors.Wpf` | `Microsoft.Xaml.Behaviors.*` |
+| `Avalonia.Xaml.Interactivity` *(deprecated)* | `Avalonia.Xaml.Interactivity` |
+| `Avalonia.Xaml.Behaviors` *(deprecated)* | `Avalonia.Xaml.Interactivity`, `Avalonia.Xaml.Interactions.*` |
+| `Xaml.Behaviors.Interactivity` | `Avalonia.Xaml.Interactivity` |
+| `Xaml.Behaviors.Interactions` | `Avalonia.Xaml.Interactions.Core`, among others |
+| `Xaml.Behaviors.Avalonia` | None of its own — meta-package |
+| `Xaml.Behaviors` | `Avalonia.Xaml.Interactivity`, `Avalonia.Xaml.Interactions.*` |
+
 ## Packages
 
 | Package | Purpose |
