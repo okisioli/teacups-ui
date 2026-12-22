@@ -1,3 +1,4 @@
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -24,6 +25,8 @@ public sealed class BehaviorEventTests(AvaloniaUiThread uiThread)
             var payload = new object();
             var item = new ListBoxItem { DataContext = payload };
             var list = new ListBox();
+            list.Items.Add(item);
+            var window = new Window { Content = list };
             var calls = new List<string>();
             var behavior = new ListBoxDoubleClickBehavior();
             if (hasCommand)
@@ -41,6 +44,8 @@ public sealed class BehaviorEventTests(AvaloniaUiThread uiThread)
             behavior.Attach(list);
             try
             {
+                window.Show();
+                window.UpdateLayout();
                 Assert.False(RaiseDoubleClick(list, list));
                 Assert.Empty(calls);
 
@@ -51,6 +56,7 @@ public sealed class BehaviorEventTests(AvaloniaUiThread uiThread)
             finally
             {
                 behavior.Detach();
+                window.Close();
             }
             return Task.CompletedTask;
         });
@@ -183,7 +189,7 @@ public sealed class BehaviorEventTests(AvaloniaUiThread uiThread)
         var properties = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
         var press = new PointerPressedEventArgs(source, pointer, list, default, 0, properties, KeyModifiers.None);
         var args = new TappedEventArgs(InputElement.DoubleTappedEvent, press);
-        list.RaiseEvent(args);
+        source.RaiseEvent(args);
         return args.Handled;
     }
 
