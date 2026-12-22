@@ -123,6 +123,60 @@ public sealed class BehaviorEventTests(AvaloniaUiThread uiThread)
         });
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public Task Escape_WithText_RaisesEventsAfterSelectingOrClearing(bool selectAllFirst)
+    {
+        return uiThread.RunAsync(() =>
+        {
+            const string text = " previous text ";
+            var editor = new TextBox { Text = text };
+            var behavior = new ClearTextOnEscapeBehavior { SelectAllFirst = selectAllFirst };
+            var calls = new List<string>();
+            behavior.AllTextSelected += (sender, _) =>
+            {
+                Assert.Same(behavior, sender);
+                Assert.Equal(text, editor.SelectedText);
+                calls.Add("selected");
+            };
+            behavior.TextCleared += (sender, args) =>
+            {
+                Assert.Same(behavior, sender);
+                Assert.Equal(text, args.Item);
+                Assert.Equal(string.Empty, editor.Text);
+                calls.Add("cleared");
+            };
+
+            bool PressEscape()
+            {
+                var args = new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Escape };
+                editor.RaiseEvent(args);
+                return args.Handled;
+            }
+
+            behavior.Attach(editor);
+            try
+            {
+                Assert.True(PressEscape());
+                if (selectAllFirst)
+                {
+                    Assert.Equal(["selected"], calls);
+                    Assert.True(PressEscape());
+                }
+
+                Assert.False(PressEscape());
+                string[] expected = selectAllFirst ? ["selected", "cleared"] : ["cleared"];
+                Assert.Equal(expected, calls);
+            }
+            finally
+            {
+                behavior.Detach();
+            }
+            return Task.CompletedTask;
+        });
+    }
+
     private static bool RaiseDoubleClick(ListBox list, Control source)
     {
         var pointer = new Pointer(1, PointerType.Mouse, true);

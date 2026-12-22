@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Xaml.Interactivity;
+using Okisioli.Teacups.Core;
 
 namespace Okisioli.Teacups.UI.Behaviors.Avalonia;
 
@@ -18,6 +19,12 @@ public sealed class ClearTextOnEscapeBehavior : Behavior<Control>
         get => GetValue(SelectAllFirstProperty);
         set => SetValue(SelectAllFirstProperty, value);
     }
+
+    /// <summary>Occurs after Escape selects all text when <see cref="SelectAllFirst"/> is enabled.</summary>
+    public event EventHandler? AllTextSelected;
+
+    /// <summary>Occurs after Escape clears the text. The event argument's Item is the previous text.</summary>
+    public event EventHandler<EventArgs<string>>? TextCleared;
 
     protected override void OnAttached()
     {
@@ -43,9 +50,16 @@ public sealed class ClearTextOnEscapeBehavior : Behavior<Control>
             return;
 
         if (SelectAllFirst && editor.SelectedText.Length != editor.Text!.Length)
+        {
             editor.SelectAll();
+            AllTextSelected?.Invoke(this, EventArgs.Empty);
+        }
         else
+        {
+            var previousText = editor.Text ?? string.Empty;
             editor.SetCurrentValue(TextBox.TextProperty, string.Empty);
+            TextCleared?.Invoke(this, new EventArgs<string>(previousText));
+        }
 
         e.Handled = true;
     }
