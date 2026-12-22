@@ -9,27 +9,6 @@ A (hopefully) growing collection of small, narrow-focused, **reusable UI buildin
 
 👉 A sibling repository, focused on various non-UI functionality and helpers, can be found at [Teacups](https://github.com/okisioli/teacups).<br/>
 
-## Why build this?
-
-- This is the kind of stuff that I (and many of us) wrote many times over and over again
-- Even if today it's matter of seconds for an agent to write things like this, I don't want to keep repeating the same prompts
-- Even though there's lots of OSS or paid "control packs" for both WPF and Avalonia, they're overkill for most of what I'm building
-- I'd rather build my own foundation, with my own opinionated choices, and let it evolve over time
-
-### A rant about XAML behaviors
-
-This was the final straw that convinced me that I need my own mini library. Want XAML behaviors? Take your pick:
-
-| NuGet package | CLR namespace(s) |
-|---|---|
-| `Microsoft.Xaml.Behaviors.Wpf` | `Microsoft.Xaml.Behaviors.*` |
-| `Avalonia.Xaml.Interactivity` *(deprecated)* | `Avalonia.Xaml.Interactivity` |
-| `Avalonia.Xaml.Behaviors` *(deprecated)* | `Avalonia.Xaml.Interactivity`, `Avalonia.Xaml.Interactions.*` |
-| `Xaml.Behaviors.Interactivity` | `Avalonia.Xaml.Interactivity` |
-| `Xaml.Behaviors.Interactions` | `Avalonia.Xaml.Interactions.Core`, among others |
-| `Xaml.Behaviors.Avalonia` | None of its own — meta-package |
-| `Xaml.Behaviors` | `Avalonia.Xaml.Interactivity`, `Avalonia.Xaml.Interactions.*` |
-
 ## Packages
 
 | Package | Purpose |
@@ -55,3 +34,30 @@ To run the Avalonia browser demo locally, install the .NET 10 SDK and run
 `./start.ps1` in PowerShell. The script restores the required WebAssembly workload,
 builds the demo, and prints the local URL. The [desktop host](demo/Okisioli.Teacups.UI.Demo.Avalonia.Desktop)
 can be run from the solution.
+
+## Why build this?
+
+- This is the kind of stuff that I (and many of us) wrote many times over and over again
+- Even if today it's matter of seconds for an agent to write things like this, I don't want to keep repeating the same prompts
+- Even though there's lots of OSS or paid "control packs" for both WPF and Avalonia, they're overkill for most of what I'm building
+- I'd rather build my own foundation, with my own opinionated choices, and let it evolve over time
+
+### A rant about XAML behaviors
+
+This was the final straw that convinced me that I need my own mini library.
+
+Want simple MVVM -friendly XAML interactions? Take your pick...
+
+| NuGet package | CLR namespace(s) |
+|---|---|
+| `Microsoft.Xaml.Behaviors.Wpf` | `Microsoft.Xaml.Behaviors.*` |
+| `Avalonia.Xaml.Interactivity` *(deprecated)* | `Avalonia.Xaml.Interactivity` |
+| `Avalonia.Xaml.Behaviors` *(deprecated)* | `Avalonia.Xaml.Interactivity`, `Avalonia.Xaml.Interactions.*` |
+| `Xaml.Behaviors.Interactivity` | `Avalonia.Xaml.Interactivity` |
+| `Xaml.Behaviors.Interactions` | `Avalonia.Xaml.Interactions.Core`, among others |
+| `Xaml.Behaviors.Avalonia` | None of its own — meta-package |
+| `Xaml.Behaviors` | `Avalonia.Xaml.Interactivity`, `Avalonia.Xaml.Interactions.*` |
+
+I know naming things is one of the 2 hardest problems in computer science, but come on...
+
+📢 Shout-out to [this extensive library](https://github.com/wieslawsoltes/Xaml.Behaviors) though, truly impressive work, but I need to stay sane.
