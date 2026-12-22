@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using Microsoft.Xaml.Behaviors;
+using Okisioli.Teacups.Core;
 
 namespace Okisioli.Teacups.UI.Behaviors.WPF;
 
@@ -19,6 +20,12 @@ public sealed class ClearTextOnEscapeBehavior : Behavior<Control>
         get => (bool)GetValue(SelectAllFirstProperty);
         set => SetValue(SelectAllFirstProperty, value);
     }
+
+    /// <summary>Occurs after Escape selects all text when <see cref="SelectAllFirst"/> is enabled.</summary>
+    public event EventHandler? AllTextSelected;
+
+    /// <summary>Occurs after Escape clears the text. The event argument's Item is the previous text.</summary>
+    public event EventHandler<EventArgs<string>>? TextCleared;
 
     protected override void OnAttached()
     {
@@ -42,9 +49,16 @@ public sealed class ClearTextOnEscapeBehavior : Behavior<Control>
             comboBox.SetCurrentValue(ComboBox.IsDropDownOpenProperty, false);
 
         if (SelectAllFirst && editor.SelectionLength != editor.Text.Length)
+        {
             editor.SelectAll();
+            AllTextSelected?.Invoke(this, EventArgs.Empty);
+        }
         else
+        {
+            var previousText = editor.Text ?? string.Empty;
             editor.SetCurrentValue(TextBox.TextProperty, string.Empty);
+            TextCleared?.Invoke(this, new EventArgs<string>(previousText));
+        }
 
         e.Handled = true;
     }
