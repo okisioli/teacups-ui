@@ -7,6 +7,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <PackageReference Include="Okisioli.Teacups.Core" />
     <PackageReference Include="Avalonia" />
     <PackageReference Include="Xaml.Behaviors.Interactivity" />
   </ItemGroup>

@@ -3,10 +3,11 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
 using Microsoft.Xaml.Behaviors;
+using Okisioli.Teacups.Core;
 
 namespace Okisioli.Teacups.UI.Behaviors.WPF;
 
-/// <summary>Runs a command when a list box item is double-clicked.</summary>
+/// <summary>Responds when a list box item is double-clicked.</summary>
 public sealed class ListBoxDoubleClickBehavior : Behavior<ListBox>
 {
     public static readonly DependencyProperty CommandProperty =
@@ -15,12 +16,19 @@ public sealed class ListBoxDoubleClickBehavior : Behavior<ListBox>
             typeof(ICommand),
             typeof(ListBoxDoubleClickBehavior));
 
-    /// <summary>Gets or sets the command, which receives the double-clicked item's data context.</summary>
+    /// <summary>Gets or sets the optional command, which receives the double-clicked item's data context.</summary>
     public ICommand? Command
     {
         get => (ICommand?)GetValue(CommandProperty);
         set => SetValue(CommandProperty, value);
     }
+
+    /// <summary>Occurs after a valid item gesture, following the optional command.</summary>
+    /// <remarks>
+    /// The event argument's Item is the clicked item's data context. If the command rejects
+    /// that data context, the event is skipped.
+    /// </remarks>
+    public event EventHandler<EventArgs<object?>>? ItemDoubleClicked;
 
     protected override void OnAttached()
     {
@@ -40,12 +48,16 @@ public sealed class ListBoxDoubleClickBehavior : Behavior<ListBox>
             return;
 
         var item = FindAncestor<ListBoxItem>(source);
-        var parameter = item?.DataContext;
-
-        if (item is null || Command?.CanExecute(parameter) != true)
+        var command = Command;
+        if (item is null || (command is null && ItemDoubleClicked is null))
             return;
 
-        Command.Execute(parameter);
+        var parameter = item.DataContext;
+        if (command is not null && !command.CanExecute(parameter))
+            return;
+
+        command?.Execute(parameter);
+        ItemDoubleClicked?.Invoke(this, new EventArgs<object?>(parameter));
         eventArgs.Handled = true;
     }
 
