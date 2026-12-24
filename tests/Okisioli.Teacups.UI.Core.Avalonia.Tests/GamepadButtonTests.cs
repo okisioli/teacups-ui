@@ -5,6 +5,7 @@ using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.Layout;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Okisioli.Teacups.UI.Controls.Avalonia;
 using Xunit;
 using AvaloniaPath = Avalonia.Controls.Shapes.Path;
@@ -175,6 +176,7 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
 
     [Theory]
     [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Center, 36, 0, GamepadButtonSelection.Right)]
+    [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Center, -36, 0, GamepadButtonSelection.Left, true)]
     [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left, 80, 40, GamepadButtonSelection.Right)]
     [InlineData(GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Right, -80, -40, GamepadButtonSelection.Left)]
     [InlineData(GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Center, -80, 0, GamepadButtonSelection.Left)]
@@ -182,19 +184,32 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
     [InlineData(GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Right, -80, -120, GamepadButtonSelection.Right)]
     public Task PointerMove_AcrossChoices_AnimatesTheOutlineAndThumb(
         GamepadButtonSelectionMode mode, HorizontalAlignment alignment, double choiceOffset, double gapOffset,
-        GamepadButtonSelection expected)
+        GamepadButtonSelection expected, bool darkTheme = false)
         => uiThread.RunAsync(async () =>
     {
-        var gamepad = new GamepadButton { SelectionMode = mode, HorizontalContentAlignment = alignment };
+        var gamepad = new GamepadButton
+        {
+            SelectionMode = mode,
+            HorizontalContentAlignment = alignment,
+            CenterBrush = Brushes.Yellow,
+            LeftBrush = Brushes.Red,
+            RightBrush = Brushes.Blue
+        };
         var thumb = gamepad.FindControl<Button>("ThumbButton")!;
         var thumbLayer = Assert.IsType<Grid>(thumb.Parent);
         var thumbMotion = Assert.IsType<TranslateTransform>(thumb.RenderTransform);
         var thumbIcon = gamepad.FindControl<AvaloniaPath>("ThumbIcon")!;
         var thumbRotation = Assert.IsType<RotateTransform>(thumbIcon.RenderTransform);
         var trackOutline = gamepad.FindControl<Border>("TrackOutline")!;
-        var window = new Window { Content = gamepad, Width = 300, Height = 260, ShowInTaskbar = false, ShowActivated = false, Opacity = 0 };
+        var window = new Window
+        {
+            Content = gamepad, Width = 300, Height = 260, ShowInTaskbar = false, ShowActivated = false, Opacity = 0,
+            RequestedThemeVariant = darkTheme ? ThemeVariant.Dark : ThemeVariant.Light
+        };
         var pointer = new Pointer(1, PointerType.Mouse, true);
         var samples = new List<Color>();
+        var cancelled = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        gamepad.Cancelled += (_, _) => cancelled.TrySetResult();
 
         Color OutlineColor() => Assert.IsAssignableFrom<ISolidColorBrush>(trackOutline.BorderBrush).Color;
 
@@ -209,6 +224,12 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
                 gamepad, pointer, window, start + new Vector(offset, 0), 1, move, KeyModifiers.None));
 
             thumb.RaiseEvent(new PointerPressedEventArgs(thumb, pointer, window, start, 0, press, KeyModifiers.None));
+            if (mode == GamepadButtonSelectionMode.TwoChoice && alignment == HorizontalAlignment.Center)
+            {
+                Assert.Equal(Colors.Gray, OutlineColor());
+                Assert.False(thumbIcon.IsVisible);
+            }
+
             await Task.Delay(TimeSpan.FromMilliseconds(300));
             Color initial = OutlineColor();
             var choiceBrush = expected == GamepadButtonSelection.Left ? gamepad.LeftBrush : gamepad.RightBrush;
@@ -242,10 +263,30 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             await Task.Delay(TimeSpan.FromMilliseconds(300));
             if (mode == GamepadButtonSelectionMode.TwoChoice)
             {
-                Assert.False(thumbIcon.IsVisible);
-            }
+                Assert.True(thumbIcon.IsVisible);
+                Assert.Equal(choiceOffset, thumbMotion.X, 1);
+                Assert.Equal(target, OutlineColor());
+                Assert.Empty(samples);
 
-            if (mode == GamepadButtonSelectionMode.TwoChoice || alignment == HorizontalAlignment.Center)
+                double oppositeOffset = alignment == HorizontalAlignment.Center ? -choiceOffset : 0;
+                Color opposite = expected == GamepadButtonSelection.Left ? Colors.Blue : Colors.Red;
+                MoveTo(oppositeOffset);
+                await Task.Delay(TimeSpan.FromMilliseconds(650));
+                Assert.Equal(opposite, OutlineColor());
+                Assert.Equal(oppositeOffset, thumbMotion.X, 1);
+                Assert.Equal(90 * Math.Sign(oppositeOffset), thumbRotation.Angle, 1);
+                Assert.Same(expected == GamepadButtonSelection.Left ? gamepad.RightIconBrush : gamepad.LeftIconBrush,
+                    thumbIcon.Fill);
+                Assert.Contains(samples, color => color != target && color != opposite);
+                Assert.All(samples, color => Assert.Equal(0, color.G));
+
+                MoveTo(gapOffset);
+                var release = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
+                gamepad.RaiseEvent(new PointerReleasedEventArgs(gamepad, pointer, window, start + new Vector(gapOffset, 0),
+                    2, release, KeyModifiers.None, MouseButton.Left));
+                await cancelled.Task.WaitAsync(AvaloniaUiThread.Timeout);
+            }
+            else if (alignment == HorizontalAlignment.Center)
             {
                 Color neutral = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.CenterBrush).Color;
                 Assert.Equal(neutral, OutlineColor());
