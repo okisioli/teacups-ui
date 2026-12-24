@@ -1,4 +1,5 @@
 using Avalonia;
+using Avalonia.Animation;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -15,6 +16,7 @@ public partial class GamepadSwitch : UserControl
 {
     private const double DragThreshold = 8;
     private const double VerticalCancelDistance = 72;
+    private static readonly TimeSpan PressFadeDuration = TimeSpan.FromSeconds(1);
 
     public static readonly StyledProperty<bool> IsCheckedProperty =
         AvaloniaProperty.Register<GamepadSwitch, bool>(nameof(IsChecked), defaultBindingMode: BindingMode.TwoWay);
@@ -41,6 +43,9 @@ public partial class GamepadSwitch : UserControl
         AvaloniaProperty.Register<GamepadSwitch, Geometry?>(nameof(RightIconGeometry));
 
     private readonly TranslateTransform thumbOffset;
+    private readonly BrushTransition thumbColorTransition = GamepadTransitions.ThumbColorTransition();
+    private readonly BrushTransition trackFillTransition = GamepadTransitions.TrackColorTransition(Border.BackgroundProperty);
+    private readonly BrushTransition trackOutlineTransition = GamepadTransitions.TrackColorTransition(Border.BorderBrushProperty);
     private IPointer? activePointer;
     private Point pressPosition;
     private bool hasDragged;
@@ -54,9 +59,9 @@ public partial class GamepadSwitch : UserControl
         UpdateVisuals();
 
         thumbOffset.Transitions = GamepadTransitions.SnapTransitions();
-        ThumbButton.Transitions = [GamepadTransitions.ThumbColorTransition()];
-        TrackFill.Transitions = [GamepadTransitions.TrackColorTransition(Border.BackgroundProperty)];
-        TrackOutline.Transitions = [GamepadTransitions.TrackColorTransition(Border.BorderBrushProperty)];
+        ThumbButton.Transitions = [thumbColorTransition];
+        TrackFill.Transitions = [trackFillTransition];
+        TrackOutline.Transitions = [trackOutlineTransition];
 
         SwitchTrack.AddHandler(PointerPressedEvent, OnPress, RoutingStrategies.Tunnel);
         SwitchTrack.PointerMoved += OnMove;
@@ -163,6 +168,7 @@ public partial class GamepadSwitch : UserControl
         stayedWithinTapHeight = true;
         ThumbButton.Focus(NavigationMethod.Pointer);
         e.Pointer.Capture(SwitchTrack);
+        UpdateColors();
     }
 
     private void OnMove(object? sender, PointerEventArgs e)
@@ -179,6 +185,10 @@ public partial class GamepadSwitch : UserControl
         {
             preview = target;
             UpdateVisuals();
+        }
+        else
+        {
+            UpdateColors();
         }
     }
 
@@ -261,10 +271,20 @@ public partial class GamepadSwitch : UserControl
     {
         bool right = preview ?? IsChecked;
         double offset = (SwitchTrack.Width - SwitchTrack.Height) / 2;
-        IBrush brush = right ? RightBrush : LeftBrush;
         thumbOffset.X = right ? offset : -offset;
-        ThumbButton.Background = TrackFill.Background = TrackOutline.BorderBrush = brush;
         ThumbIcon.Fill = right ? RightIconBrush : LeftIconBrush;
         ThumbIcon.Data = (right ? RightIconGeometry : LeftIconGeometry) ?? IconGeometry;
+        UpdateColors();
+    }
+
+    private void UpdateColors()
+    {
+        bool showPressPreview = activePointer is not null && !hasDragged && stayedWithinTapHeight;
+        bool right = showPressPreview ? !IsChecked : preview ?? IsChecked;
+        IBrush brush = right ? RightBrush : LeftBrush;
+        thumbColorTransition.Duration = showPressPreview ? PressFadeDuration : GamepadTransitions.ThumbColorDuration;
+        trackFillTransition.Duration = showPressPreview ? PressFadeDuration : GamepadTransitions.TrackColorDuration;
+        trackOutlineTransition.Duration = trackFillTransition.Duration;
+        ThumbButton.Background = TrackFill.Background = TrackOutline.BorderBrush = brush;
     }
 }

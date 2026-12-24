@@ -9,6 +9,8 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 internal static class GamepadTransitions
 {
     internal static readonly TimeSpan SelectionSnapDuration = TimeSpan.FromMilliseconds(180);
+    internal static readonly TimeSpan ThumbColorDuration = TimeSpan.FromMilliseconds(150);
+    internal static readonly TimeSpan TrackColorDuration = TimeSpan.FromMilliseconds(240);
 
     internal static Transitions SnapTransitions() => PositionTransitions(SelectionSnapDuration);
 
@@ -21,13 +23,13 @@ internal static class GamepadTransitions
     internal static BrushTransition ThumbColorTransition() => new()
     {
         Property = Button.BackgroundProperty,
-        Duration = TimeSpan.FromMilliseconds(150)
+        Duration = ThumbColorDuration
     };
 
     internal static BrushTransition TrackColorTransition(AvaloniaProperty property) => new()
     {
         Property = property,
-        Duration = TimeSpan.FromMilliseconds(240),
+        Duration = TrackColorDuration,
         Easing = new SineEaseInOut()
     };
 

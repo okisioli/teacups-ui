@@ -70,6 +70,59 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
     });
 
     [Fact]
+    public Task PointerPress_WhenSwipedAway_FadesBothSurfacesBackWithoutFlipping() => uiThread.RunAsync(async () =>
+    {
+        var gamepad = new GamepadSwitch();
+        var track = gamepad.FindControl<Grid>("SwitchTrack")!;
+        var fill = gamepad.FindControl<Border>("TrackFill")!;
+        var thumb = gamepad.FindControl<ToggleButton>("ThumbButton")!;
+        var window = CreateWindow(gamepad);
+
+        try
+        {
+            window.Show();
+            window.UpdateLayout();
+            var pointer = new Pointer(1, PointerType.Mouse, true);
+            Point start = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value;
+            var press = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
+            thumb.RaiseEvent(new PointerPressedEventArgs(thumb, pointer, window, start, 0, press, KeyModifiers.None));
+
+            await Task.Delay(TimeSpan.FromMilliseconds(350));
+
+            Color left = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.LeftBrush).Color;
+            Color right = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.RightBrush).Color;
+            Color thumbPreview = Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color;
+            Color trackPreview = Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color;
+            Assert.NotEqual(left, thumbPreview);
+            Assert.NotEqual(right, thumbPreview);
+            Assert.NotEqual(left, trackPreview);
+            Assert.NotEqual(right, trackPreview);
+            Assert.False(gamepad.IsChecked);
+            Assert.Equal(start, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value);
+
+            Point destination = start + new Vector(0, -80);
+            var move = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
+            track.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, track, pointer,
+                window, destination, 1, move, KeyModifiers.None));
+            Assert.NotEqual(left, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
+            Assert.NotEqual(left, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+
+            await Task.Delay(TimeSpan.FromMilliseconds(400));
+
+            Assert.Equal(left, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
+            Assert.Equal(left, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+            var release = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
+            track.RaiseEvent(new PointerReleasedEventArgs(track, pointer, window, destination, 2, release,
+                KeyModifiers.None, MouseButton.Left));
+            Assert.False(gamepad.IsChecked);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
     public Task KeyboardActivation_WithBindings_TogglesAndSelectsEitherState() => uiThread.RunAsync(() =>
     {
         var gamepad = new GamepadSwitch();
