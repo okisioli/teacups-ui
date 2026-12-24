@@ -12,7 +12,7 @@ internal static class GamepadTransitions
     internal static readonly TimeSpan ThumbColorDuration = TimeSpan.FromMilliseconds(150);
     internal static readonly TimeSpan TrackColorDuration = TimeSpan.FromMilliseconds(240);
 
-    internal static Transitions SnapTransitions() => PositionTransitions(SelectionSnapDuration);
+    internal static DoubleTransition ThumbSnapTransition() => Transition(TranslateTransform.XProperty, SelectionSnapDuration);
 
     internal static Transitions PositionTransitions(TimeSpan duration) =>
     [

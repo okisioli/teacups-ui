@@ -15,13 +15,14 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
 {
     [Theory]
     [InlineData(false, 0, 0, true)]
+    [InlineData(false, 0, 0, true, 25)]
     [InlineData(true, 0, 0, false)]
     [InlineData(false, 70, 70, true)]
     [InlineData(true, -70, -70, false)]
     [InlineData(false, 70, 0, false)]
     [InlineData(false, 70, 70, false, 72)]
     public Task PointerRelease_WithTapOrDrag_CommitsOnlyTheReleaseTarget(
-        bool initialValue, double moveX, double releaseX, bool expected, double releaseY = 0) => uiThread.RunAsync(() =>
+        bool initialValue, double moveX, double releaseX, bool expected, double releaseY = 0) => uiThread.RunAsync(async () =>
     {
         var source = new GamepadSwitch { IsChecked = initialValue };
         var gamepad = new GamepadSwitch
@@ -38,8 +39,7 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
 
         try
         {
-            window.Show();
-            window.UpdateLayout();
+            await ShowAtRestAsync(window, initialValue);
             var pointer = new Pointer(1, PointerType.Mouse, true);
             Point start = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value;
             var press = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
@@ -65,14 +65,16 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
         {
             window.Close();
         }
-
-        return Task.CompletedTask;
     });
 
-    [Fact]
-    public Task PointerPress_WhenSwipedAway_FadesBothSurfacesBackWithoutFlipping() => uiThread.RunAsync(async () =>
+    [Theory]
+    [InlineData(false, 350)]
+    [InlineData(true, 650)]
+    public Task PointerPress_WhenMovedInsideThenOutside_KeepsPreviewUntilExit(bool initialValue, int durationMs) => uiThread.RunAsync(async () =>
     {
-        var gamepad = new GamepadSwitch();
+        var gamepad = new GamepadSwitch { IsChecked = initialValue };
+        Assert.Equal(TimeSpan.FromMilliseconds(350), gamepad.PressAnimationDuration);
+        gamepad.PressAnimationDuration = TimeSpan.FromMilliseconds(durationMs);
         var track = gamepad.FindControl<Grid>("SwitchTrack")!;
         var fill = gamepad.FindControl<Border>("TrackFill")!;
         var thumb = gamepad.FindControl<ToggleButton>("ThumbButton")!;
@@ -80,41 +82,52 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
 
         try
         {
-            window.Show();
-            window.UpdateLayout();
+            await ShowAtRestAsync(window, initialValue);
             var pointer = new Pointer(1, PointerType.Mouse, true);
             Point start = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value;
             var press = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
             thumb.RaiseEvent(new PointerPressedEventArgs(thumb, pointer, window, start, 0, press, KeyModifiers.None));
 
-            await Task.Delay(TimeSpan.FromMilliseconds(350));
-
-            Color left = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.LeftBrush).Color;
-            Color right = Assert.IsAssignableFrom<ISolidColorBrush>(gamepad.RightBrush).Color;
-            Color thumbPreview = Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color;
-            Color trackPreview = Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color;
-            Assert.NotEqual(left, thumbPreview);
-            Assert.NotEqual(right, thumbPreview);
-            Assert.NotEqual(left, trackPreview);
-            Assert.NotEqual(right, trackPreview);
-            Assert.False(gamepad.IsChecked);
-            Assert.Equal(start, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value);
-
-            Point destination = start + new Vector(0, -80);
             var move = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.Other);
             track.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, track, pointer,
-                window, destination, 1, move, KeyModifiers.None));
-            Assert.NotEqual(left, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
-            Assert.NotEqual(left, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+                window, start + new Vector(0, -25), 1, move, KeyModifiers.None));
+            await Task.Delay(gamepad.PressAnimationDuration / 2);
 
-            await Task.Delay(TimeSpan.FromMilliseconds(400));
+            Color original = Assert.IsAssignableFrom<ISolidColorBrush>(initialValue ? gamepad.RightBrush : gamepad.LeftBrush).Color;
+            Color alternate = Assert.IsAssignableFrom<ISolidColorBrush>(initialValue ? gamepad.LeftBrush : gamepad.RightBrush).Color;
+            Color thumbPreview = Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color;
+            Color trackPreview = Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color;
+            Assert.NotEqual(original, thumbPreview);
+            Assert.NotEqual(alternate, thumbPreview);
+            Assert.NotEqual(original, trackPreview);
+            Assert.NotEqual(alternate, trackPreview);
+            Assert.Equal(initialValue, gamepad.IsChecked);
+            double nudge = (track.Width - track.Height) * 0.30 * (initialValue ? -1 : 1);
+            double progress = (thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value.X - start.X) / nudge;
+            Assert.InRange(progress, 0.01, 0.99);
 
-            Assert.Equal(left, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
-            Assert.Equal(left, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+            await Task.Delay(gamepad.PressAnimationDuration / 2 + TimeSpan.FromMilliseconds(100));
+
+            Assert.Equal(alternate, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
+            Assert.Equal(alternate, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+            double previewX = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value.X;
+            Assert.InRange(previewX, start.X + nudge - 0.5, start.X + nudge + 0.5);
+
+            Point destination = start + new Vector(0, -80);
+            track.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, track, pointer,
+                window, destination, 2, move, KeyModifiers.None));
+            Assert.NotEqual(original, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
+            Assert.NotEqual(original, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+
+            await Task.Delay(gamepad.PressAnimationDuration + TimeSpan.FromMilliseconds(100));
+
+            Assert.Equal(original, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
+            Assert.Equal(original, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+            Assert.Equal(start, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value);
             var release = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
-            track.RaiseEvent(new PointerReleasedEventArgs(track, pointer, window, destination, 2, release,
+            track.RaiseEvent(new PointerReleasedEventArgs(track, pointer, window, destination, 3, release,
                 KeyModifiers.None, MouseButton.Left));
-            Assert.False(gamepad.IsChecked);
+            Assert.Equal(initialValue, gamepad.IsChecked);
         }
         finally
         {
@@ -160,4 +173,15 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
         ShowActivated = false,
         Opacity = 0
     };
+
+    private static async Task ShowAtRestAsync(Window window, bool initiallyChecked)
+    {
+        window.Show();
+        window.UpdateLayout();
+        if (initiallyChecked)
+        {
+            // Let the initial snap to the bound value finish before pressing the thumb.
+            await Task.Delay(TimeSpan.FromMilliseconds(275));
+        }
+    }
 }

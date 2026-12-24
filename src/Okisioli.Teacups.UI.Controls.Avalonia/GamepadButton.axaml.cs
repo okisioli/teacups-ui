@@ -149,7 +149,7 @@ public partial class GamepadButton : UserControl
         ];
         leftOffset.Transitions = PositionTransitions(RevealDuration);
         rightOffset.Transitions = PositionTransitions(RevealDuration);
-        thumbOffset.Transitions = SnapTransitions();
+        thumbOffset.Transitions = [ThumbSnapTransition()];
         UpdateIconRotation();
         Track.Transitions = [Transition(WidthProperty, RevealDuration)];
         TrackFill.Transitions = [Transition(OpacityProperty, RevealDuration), TrackColorTransition(Border.BackgroundProperty)];

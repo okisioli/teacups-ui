@@ -15,11 +15,14 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 public partial class GamepadSwitch : UserControl
 {
     private const double DragThreshold = 8;
-    private const double VerticalCancelDistance = 72;
-    private static readonly TimeSpan PressFadeDuration = TimeSpan.FromSeconds(1);
+    private const double PressPreviewTravel = 0.30;
 
     public static readonly StyledProperty<bool> IsCheckedProperty =
         AvaloniaProperty.Register<GamepadSwitch, bool>(nameof(IsChecked), defaultBindingMode: BindingMode.TwoWay);
+
+    public static readonly StyledProperty<TimeSpan> PressAnimationDurationProperty =
+        AvaloniaProperty.Register<GamepadSwitch, TimeSpan>(nameof(PressAnimationDuration), TimeSpan.FromMilliseconds(350),
+            validate: static duration => duration >= TimeSpan.Zero);
 
     public static readonly StyledProperty<IBrush> LeftBrushProperty =
         AvaloniaProperty.Register<GamepadSwitch, IBrush>(nameof(LeftBrush), new ImmutableSolidColorBrush(Color.Parse("#757575")));
@@ -43,13 +46,14 @@ public partial class GamepadSwitch : UserControl
         AvaloniaProperty.Register<GamepadSwitch, Geometry?>(nameof(RightIconGeometry));
 
     private readonly TranslateTransform thumbOffset;
+    private readonly DoubleTransition thumbPositionTransition = GamepadTransitions.ThumbSnapTransition();
     private readonly BrushTransition thumbColorTransition = GamepadTransitions.ThumbColorTransition();
     private readonly BrushTransition trackFillTransition = GamepadTransitions.TrackColorTransition(Border.BackgroundProperty);
     private readonly BrushTransition trackOutlineTransition = GamepadTransitions.TrackColorTransition(Border.BorderBrushProperty);
     private IPointer? activePointer;
     private Point pressPosition;
     private bool hasDragged;
-    private bool stayedWithinTapHeight;
+    private bool isPointerInside;
     private bool? preview;
 
     public GamepadSwitch()
@@ -58,7 +62,7 @@ public partial class GamepadSwitch : UserControl
         thumbOffset = (TranslateTransform)ThumbButton.RenderTransform!;
         UpdateVisuals();
 
-        thumbOffset.Transitions = GamepadTransitions.SnapTransitions();
+        thumbOffset.Transitions = [thumbPositionTransition];
         ThumbButton.Transitions = [thumbColorTransition];
         TrackFill.Transitions = [trackFillTransition];
         TrackOutline.Transitions = [trackOutlineTransition];
@@ -76,6 +80,13 @@ public partial class GamepadSwitch : UserControl
     {
         get => GetValue(IsCheckedProperty);
         set => SetValue(IsCheckedProperty, value);
+    }
+
+    /// <summary>Gets or sets the duration of the color fade and thumb movement while pressed. Defaults to 350 ms.</summary>
+    public TimeSpan PressAnimationDuration
+    {
+        get => GetValue(PressAnimationDurationProperty);
+        set => SetValue(PressAnimationDurationProperty, value);
     }
 
     /// <summary>Gets or sets the thumb and track color for the left state.</summary>
@@ -142,7 +153,7 @@ public partial class GamepadSwitch : UserControl
         else if (change.Property == LeftBrushProperty || change.Property == RightBrushProperty
                  || change.Property == LeftIconBrushProperty || change.Property == RightIconBrushProperty
                  || change.Property == LeftIconGeometryProperty || change.Property == RightIconGeometryProperty
-                 || change.Property == IconGeometryProperty)
+                 || change.Property == IconGeometryProperty || change.Property == PressAnimationDurationProperty)
         {
             UpdateVisuals();
         }
@@ -165,10 +176,10 @@ public partial class GamepadSwitch : UserControl
         activePointer = e.Pointer;
         pressPosition = e.GetPosition(SwitchTrack);
         hasDragged = false;
-        stayedWithinTapHeight = true;
+        isPointerInside = true;
         ThumbButton.Focus(NavigationMethod.Pointer);
         e.Pointer.Capture(SwitchTrack);
-        UpdateColors();
+        UpdateVisuals();
     }
 
     private void OnMove(object? sender, PointerEventArgs e)
@@ -180,16 +191,8 @@ public partial class GamepadSwitch : UserControl
 
         e.PreventGestureRecognition();
         e.Handled = true;
-        var target = GetDragTarget(e.GetPosition(SwitchTrack));
-        if (preview != target)
-        {
-            preview = target;
-            UpdateVisuals();
-        }
-        else
-        {
-            UpdateColors();
-        }
+        UpdatePointerPosition(e.GetPosition(SwitchTrack));
+        UpdateVisuals();
     }
 
     private void OnRelease(object? sender, PointerReleasedEventArgs e)
@@ -201,34 +204,25 @@ public partial class GamepadSwitch : UserControl
 
         e.PreventGestureRecognition();
         e.Handled = true;
-        Point position = e.GetPosition(SwitchTrack);
-        var target = GetDragTarget(position);
-        if (!hasDragged && stayedWithinTapHeight && new Rect(SwitchTrack.Bounds.Size).Contains(position))
+        UpdatePointerPosition(e.GetPosition(SwitchTrack));
+        if (isPointerInside)
         {
-            target = !IsChecked;
-        }
-
-        if (target is bool nextValue)
-        {
-            SetCurrentValue(IsCheckedProperty, nextValue);
+            SetCurrentValue(IsCheckedProperty, preview ?? !IsChecked);
         }
 
         EndGesture();
     }
 
-    private bool? GetDragTarget(Point position)
+    private void UpdatePointerPosition(Point position)
     {
-        Vector travel = position - pressPosition;
-        hasDragged |= Math.Abs(travel.X) >= DragThreshold;
-        stayedWithinTapHeight &= Math.Abs(travel.Y) < DragThreshold;
-
-        if (!hasDragged || Math.Abs(travel.Y) >= VerticalCancelDistance)
-        {
-            return null;
-        }
-
+        isPointerInside = new Rect(SwitchTrack.Bounds.Size).Contains(position);
+        hasDragged |= Math.Abs(position.X - pressPosition.X) >= DragThreshold;
         double midpoint = SwitchTrack.Bounds.Width / 2;
-        return position.X == midpoint ? IsChecked : position.X > midpoint;
+        preview = null;
+        if (isPointerInside && hasDragged)
+        {
+            preview = position.X == midpoint ? IsChecked : position.X > midpoint;
+        }
     }
 
     private void OnCaptureLost(object? sender, PointerCaptureLostEventArgs e)
@@ -258,6 +252,7 @@ public partial class GamepadSwitch : UserControl
     {
         IPointer? pointer = activePointer;
         activePointer = null;
+        isPointerInside = false;
         preview = null;
         if (pointer is not null && pointer.Captured == SwitchTrack)
         {
@@ -270,20 +265,28 @@ public partial class GamepadSwitch : UserControl
     private void UpdateVisuals()
     {
         bool right = preview ?? IsChecked;
-        double offset = (SwitchTrack.Width - SwitchTrack.Height) / 2;
-        thumbOffset.X = right ? offset : -offset;
+        bool isPressed = activePointer is not null;
+        bool showPressPreview = isPressed && isPointerInside;
+        double halfTravel = (SwitchTrack.Width - SwitchTrack.Height) / 2;
+        double offset = right ? halfTravel : -halfTravel;
+        if (showPressPreview && right == IsChecked)
+        {
+            double towardOtherStop = right ? -2 * halfTravel : 2 * halfTravel;
+            offset += towardOtherStop * PressPreviewTravel;
+        }
+
+        TimeSpan pressDuration = PressAnimationDuration;
+        thumbPositionTransition.Duration = isPressed && right == IsChecked
+            ? pressDuration
+            : GamepadTransitions.SelectionSnapDuration;
+        thumbOffset.X = offset;
         ThumbIcon.Fill = right ? RightIconBrush : LeftIconBrush;
         ThumbIcon.Data = (right ? RightIconGeometry : LeftIconGeometry) ?? IconGeometry;
-        UpdateColors();
-    }
 
-    private void UpdateColors()
-    {
-        bool showPressPreview = activePointer is not null && !hasDragged && stayedWithinTapHeight;
-        bool right = showPressPreview ? !IsChecked : preview ?? IsChecked;
-        IBrush brush = right ? RightBrush : LeftBrush;
-        thumbColorTransition.Duration = showPressPreview ? PressFadeDuration : GamepadTransitions.ThumbColorDuration;
-        trackFillTransition.Duration = showPressPreview ? PressFadeDuration : GamepadTransitions.TrackColorDuration;
+        bool useRightBrush = showPressPreview ? !IsChecked : IsChecked;
+        IBrush brush = useRightBrush ? RightBrush : LeftBrush;
+        thumbColorTransition.Duration = isPressed ? pressDuration : GamepadTransitions.ThumbColorDuration;
+        trackFillTransition.Duration = isPressed ? pressDuration : GamepadTransitions.TrackColorDuration;
         trackOutlineTransition.Duration = trackFillTransition.Duration;
         ThumbButton.Background = TrackFill.Background = TrackOutline.BorderBrush = brush;
     }
