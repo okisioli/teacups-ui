@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
@@ -24,6 +25,10 @@ public partial class GamepadSwitch : UserControl
         AvaloniaProperty.Register<GamepadSwitch, TimeSpan>(nameof(PressAnimationDuration), TimeSpan.FromMilliseconds(350),
             validate: static duration => duration >= TimeSpan.Zero);
 
+    public static readonly StyledProperty<double> PressPreviewTintProperty =
+        AvaloniaProperty.Register<GamepadSwitch, double>(nameof(PressPreviewTint), 0.5,
+            validate: static tint => tint is >= 0 and <= 1);
+
     public static readonly StyledProperty<IBrush> LeftBrushProperty =
         AvaloniaProperty.Register<GamepadSwitch, IBrush>(nameof(LeftBrush), new ImmutableSolidColorBrush(Color.Parse("#757575")));
 
@@ -45,11 +50,17 @@ public partial class GamepadSwitch : UserControl
     public static readonly StyledProperty<Geometry?> RightIconGeometryProperty =
         AvaloniaProperty.Register<GamepadSwitch, Geometry?>(nameof(RightIconGeometry));
 
+    private static readonly AttachedProperty<double> RightBrushWeightProperty =
+        AvaloniaProperty.RegisterAttached<GamepadSwitch, Border, double>("RightBrushWeight");
+
     private readonly TranslateTransform thumbOffset;
     private readonly DoubleTransition thumbPositionTransition = GamepadTransitions.ThumbSnapTransition();
-    private readonly BrushTransition thumbColorTransition = GamepadTransitions.ThumbColorTransition();
-    private readonly BrushTransition trackFillTransition = GamepadTransitions.TrackColorTransition(Border.BackgroundProperty);
-    private readonly BrushTransition trackOutlineTransition = GamepadTransitions.TrackColorTransition(Border.BorderBrushProperty);
+    private readonly DoubleTransition tintTransition = new()
+    {
+        Property = RightBrushWeightProperty,
+        Duration = GamepadTransitions.TrackColorDuration,
+        Easing = new SineEaseInOut()
+    };
     private IPointer? activePointer;
     private Point pressPosition;
     private bool hasDragged;
@@ -61,11 +72,17 @@ public partial class GamepadSwitch : UserControl
         InitializeComponent();
         thumbOffset = (TranslateTransform)ThumbButton.RenderTransform!;
         UpdateVisuals();
+        UpdateBrushes();
 
         thumbOffset.Transitions = [thumbPositionTransition];
-        ThumbButton.Transitions = [thumbColorTransition];
-        TrackFill.Transitions = [trackFillTransition];
-        TrackOutline.Transitions = [trackOutlineTransition];
+        TrackFill.Transitions = [tintTransition];
+        TrackFill.PropertyChanged += (_, change) =>
+        {
+            if (change.Property == RightBrushWeightProperty)
+            {
+                UpdateBrushes();
+            }
+        };
 
         SwitchTrack.AddHandler(PointerPressedEvent, OnPress, RoutingStrategies.Tunnel);
         SwitchTrack.PointerMoved += OnMove;
@@ -87,6 +104,15 @@ public partial class GamepadSwitch : UserControl
     {
         get => GetValue(PressAnimationDurationProperty);
         set => SetValue(PressAnimationDurationProperty, value);
+    }
+
+    /// <summary>
+    /// Gets or sets the target color's contribution to the press preview, from 0 to 1. Defaults to 0.5.
+    /// </summary>
+    public double PressPreviewTint
+    {
+        get => GetValue(PressPreviewTintProperty);
+        set => SetValue(PressPreviewTintProperty, value);
     }
 
     /// <summary>Gets or sets the thumb and track color for the left state.</summary>
@@ -150,10 +176,14 @@ public partial class GamepadSwitch : UserControl
         {
             EndGesture();
         }
-        else if (change.Property == LeftBrushProperty || change.Property == RightBrushProperty
-                 || change.Property == LeftIconBrushProperty || change.Property == RightIconBrushProperty
+        else if (change.Property == LeftBrushProperty || change.Property == RightBrushProperty)
+        {
+            UpdateBrushes();
+        }
+        else if (change.Property == LeftIconBrushProperty || change.Property == RightIconBrushProperty
                  || change.Property == LeftIconGeometryProperty || change.Property == RightIconGeometryProperty
-                 || change.Property == IconGeometryProperty || change.Property == PressAnimationDurationProperty)
+                 || change.Property == IconGeometryProperty || change.Property == PressAnimationDurationProperty
+                 || change.Property == PressPreviewTintProperty)
         {
             UpdateVisuals();
         }
@@ -283,11 +313,39 @@ public partial class GamepadSwitch : UserControl
         ThumbIcon.Fill = right ? RightIconBrush : LeftIconBrush;
         ThumbIcon.Data = (right ? RightIconGeometry : LeftIconGeometry) ?? IconGeometry;
 
-        bool useRightBrush = showPressPreview ? !IsChecked : IsChecked;
-        IBrush brush = useRightBrush ? RightBrush : LeftBrush;
-        thumbColorTransition.Duration = isPressed ? pressDuration : GamepadTransitions.ThumbColorDuration;
-        trackFillTransition.Duration = isPressed ? pressDuration : GamepadTransitions.TrackColorDuration;
-        trackOutlineTransition.Duration = trackFillTransition.Duration;
+        double targetTint = showPressPreview ? PressPreviewTint : 0;
+        tintTransition.Duration = isPressed ? pressDuration : GamepadTransitions.TrackColorDuration;
+        TrackFill.SetValue(RightBrushWeightProperty, IsChecked ? 1 - targetTint : targetTint);
+    }
+
+    private void UpdateBrushes()
+    {
+        double weight = TrackFill.GetValue(RightBrushWeightProperty);
+        IBrush brush = weight switch
+        {
+            <= 0 => LeftBrush,
+            >= 1 => RightBrush,
+            _ => BlendBrushes(LeftBrush, RightBrush, weight)
+        };
         ThumbButton.Background = TrackFill.Background = TrackOutline.BorderBrush = brush;
+    }
+
+    private static IBrush BlendBrushes(IBrush left, IBrush right, double weight)
+    {
+        if (left is ISolidColorBrush start && right is ISolidColorBrush end)
+        {
+            byte Mix(byte from, byte to) => (byte)Math.Round(double.Lerp(from, to, weight));
+            Color color = Color.FromArgb(Mix(start.Color.A, end.Color.A), Mix(start.Color.R, end.Color.R),
+                Mix(start.Color.G, end.Color.G), Mix(start.Color.B, end.Color.B));
+            return new ImmutableSolidColorBrush(color, double.Lerp(start.Opacity, end.Opacity, weight));
+        }
+
+        var area = new RectangleGeometry(new Rect(0, 0, 1, 1));
+        var drawing = new DrawingGroup();
+        drawing.Children.Add(new GeometryDrawing { Geometry = area, Brush = left });
+        var overlay = new DrawingGroup { Opacity = weight };
+        overlay.Children.Add(new GeometryDrawing { Geometry = area, Brush = right });
+        drawing.Children.Add(overlay);
+        return new DrawingBrush(drawing) { Stretch = Stretch.Fill };
     }
 }

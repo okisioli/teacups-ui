@@ -68,13 +68,16 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
     });
 
     [Theory]
-    [InlineData(false, 350)]
-    [InlineData(true, 650)]
-    public Task PointerPress_WhenMovedInsideThenOutside_KeepsPreviewUntilExit(bool initialValue, int durationMs) => uiThread.RunAsync(async () =>
+    [InlineData(false, 350, 0.5, "#3A7EA0")]
+    [InlineData(true, 650, 0.25, "#1D83B6")]
+    public Task PointerPress_WhenMovedInsideThenOutside_KeepsPreviewUntilExit(
+        bool initialValue, int durationMs, double tint, string expectedTint) => uiThread.RunAsync(async () =>
     {
         var gamepad = new GamepadSwitch { IsChecked = initialValue };
         Assert.Equal(TimeSpan.FromMilliseconds(350), gamepad.PressAnimationDuration);
+        Assert.Equal(0.5, gamepad.PressPreviewTint);
         gamepad.PressAnimationDuration = TimeSpan.FromMilliseconds(durationMs);
+        gamepad.PressPreviewTint = tint;
         var track = gamepad.FindControl<Grid>("SwitchTrack")!;
         var fill = gamepad.FindControl<Border>("TrackFill")!;
         var thumb = gamepad.FindControl<ToggleButton>("ThumbButton")!;
@@ -108,8 +111,8 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
 
             await Task.Delay(gamepad.PressAnimationDuration / 2 + TimeSpan.FromMilliseconds(100));
 
-            Assert.Equal(alternate, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
-            Assert.Equal(alternate, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+            Assert.Equal(Color.Parse(expectedTint), Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
+            Assert.Equal(Color.Parse(expectedTint), Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
             double previewX = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value.X;
             Assert.InRange(previewX, start.X + nudge - 0.5, start.X + nudge + 0.5);
 
@@ -128,6 +131,47 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
             track.RaiseEvent(new PointerReleasedEventArgs(track, pointer, window, destination, 3, release,
                 KeyModifiers.None, MouseButton.Left));
             Assert.Equal(initialValue, gamepad.IsChecked);
+        }
+        finally
+        {
+            window.Close();
+        }
+    });
+
+    [Fact]
+    public Task PointerRelease_WithTintedPreview_FadesToFullTargetColor() => uiThread.RunAsync(async () =>
+    {
+        var gamepad = new GamepadSwitch
+        {
+            LeftBrush = Brushes.Black,
+            RightBrush = Brushes.White,
+            PressAnimationDuration = TimeSpan.FromMilliseconds(100)
+        };
+        var track = gamepad.FindControl<Grid>("SwitchTrack")!;
+        var fill = gamepad.FindControl<Border>("TrackFill")!;
+        var thumb = gamepad.FindControl<ToggleButton>("ThumbButton")!;
+        var window = CreateWindow(gamepad);
+
+        try
+        {
+            await ShowAtRestAsync(window, false);
+            var pointer = new Pointer(1, PointerType.Mouse, true);
+            Point start = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value;
+            var press = new PointerPointProperties(RawInputModifiers.LeftMouseButton, PointerUpdateKind.LeftButtonPressed);
+            thumb.RaiseEvent(new PointerPressedEventArgs(thumb, pointer, window, start, 0, press, KeyModifiers.None));
+            await Task.Delay(TimeSpan.FromMilliseconds(200));
+            Assert.False(gamepad.IsChecked);
+            Assert.Equal(Color.Parse("#808080"), Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
+            Assert.Equal(Color.Parse("#808080"), Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+
+            var release = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
+            track.RaiseEvent(new PointerReleasedEventArgs(track, pointer, window, start, 1, release,
+                KeyModifiers.None, MouseButton.Left));
+            Assert.True(gamepad.IsChecked);
+            Assert.NotEqual(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
+            await Task.Delay(TimeSpan.FromMilliseconds(340));
+            Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
+            Assert.Equal(Colors.White, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
         }
         finally
         {
