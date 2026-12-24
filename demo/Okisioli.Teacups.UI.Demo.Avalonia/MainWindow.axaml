@@ -148,6 +148,13 @@
               </Viewbox>
             </StackPanel>
           </Grid>
+          <Grid Classes="showcase" AutomationProperties.Name="Gamepad Switch">
+            <StackPanel Spacing="8">
+              <TextBlock Classes="showcase-heading" Text="Gamepad Switch" />
+              <local:GamepadSwitch HorizontalAlignment="Center" AutomationProperties.Name="Gamepad switch demo"
+                                   LeftBrush="#757575" RightBrush="#0088CC" />
+            </StackPanel>
+          </Grid>
         </ItemsControl>
       </ScrollViewer>
     </TabItem>

@@ -1,0 +1,33 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Okisioli.Teacups.UI.Controls.Avalonia.GamepadSwitch"
+             x:Name="SwitchRoot">
+    <UserControl.Template>
+        <ControlTemplate>
+            <ContentPresenter Name="PART_ContentPresenter" Content="{TemplateBinding Content}"
+                              HorizontalContentAlignment="Stretch" VerticalContentAlignment="Stretch" />
+        </ControlTemplate>
+    </UserControl.Template>
+    <UserControl.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <ResourceInclude Source="avares://Okisioli.Teacups.UI.Controls.Avalonia/Themes/GamepadThumb.axaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </UserControl.Resources>
+    <Grid x:Name="SwitchTrack" Width="160" Height="90.4" Background="Transparent">
+        <Border x:Name="TrackFill" CornerRadius="45.2" Opacity="0.14" IsHitTestVisible="False" />
+        <Border x:Name="TrackOutline" CornerRadius="45.2" BorderThickness="1.5" Opacity="0.3"
+                IsHitTestVisible="False" />
+        <ToggleButton x:Name="ThumbButton"
+                      Theme="{StaticResource GamepadThumbTheme}"
+                      IsChecked="{Binding #SwitchRoot.IsChecked, Mode=TwoWay}"
+                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                      AutomationProperties.Name="{Binding #SwitchRoot.(AutomationProperties.Name), TargetNullValue='Gamepad switch'}">
+            <ToggleButton.RenderTransform>
+                <TranslateTransform />
+            </ToggleButton.RenderTransform>
+            <Path x:Name="ThumbIcon" Width="22" Height="22" Stretch="Uniform" IsHitTestVisible="False" />
+        </ToggleButton>
+    </Grid>
+</UserControl>
