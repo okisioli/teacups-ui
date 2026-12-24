@@ -21,6 +21,8 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
     [InlineData(0, 0, 0, true, GamepadButtonSelection.Center)]
     [InlineData(-60, 0, 0, true, GamepadButtonSelection.Left)]
     [InlineData(60, 0, 0, true, GamepadButtonSelection.Right)]
+    [InlineData(-200, 0, 0, true, GamepadButtonSelection.Left)]
+    [InlineData(200, 0, 0, true, GamepadButtonSelection.Right)]
     [InlineData(0, -72, 0, true, null)]
     [InlineData(0, 72, 0, true, null)]
     [InlineData(60, -80, 0, true, null)]
@@ -33,10 +35,14 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
     [InlineData(36, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.TwoChoice)]
     [InlineData(0, 0, 0, false, null, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Center, 20)]
     [InlineData(36, 40, 0, true, null, GamepadButtonSelectionMode.TwoChoice)]
-    [InlineData(80, 0, 0, true, null, GamepadButtonSelectionMode.TwoChoice)]
+    [InlineData(-200, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.TwoChoice)]
+    [InlineData(200, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.TwoChoice)]
+    [InlineData(200, 40, 0, true, null, GamepadButtonSelectionMode.TwoChoice)]
     [InlineData(0, 0, 0, false, GamepadButtonSelection.Left, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left, 20)]
     [InlineData(80, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left)]
     [InlineData(-80, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Right)]
+    [InlineData(320, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left)]
+    [InlineData(-320, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Right)]
     [InlineData(0, 0, 0, false, GamepadButtonSelection.Right, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Right, -20)]
     [InlineData(40, 0, 0, true, null, GamepadButtonSelectionMode.TwoChoice, HorizontalAlignment.Left)]
     [InlineData(0, 0, 0, false, GamepadButtonSelection.Center, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Left)]
@@ -44,6 +50,8 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
     [InlineData(160, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Left)]
     [InlineData(-80, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Right)]
     [InlineData(-160, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Right)]
+    [InlineData(320, 0, 0, true, GamepadButtonSelection.Right, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Left)]
+    [InlineData(-320, 0, 0, true, GamepadButtonSelection.Left, GamepadButtonSelectionMode.ThreeChoice, HorizontalAlignment.Right)]
     public Task PointerRelease_AtGestureDestination_ReportsOneOutcome(
         double x, double y, double verticalDetour, bool hold, GamepadButtonSelection? expected,
         GamepadButtonSelectionMode mode = GamepadButtonSelectionMode.ThreeChoice,
