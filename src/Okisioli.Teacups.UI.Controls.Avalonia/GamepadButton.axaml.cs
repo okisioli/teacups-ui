@@ -12,6 +12,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Styling;
+using static Okisioli.Teacups.UI.Controls.Avalonia.GamepadTransitions;
 
 namespace Okisioli.Teacups.UI.Controls.Avalonia;
 
@@ -51,9 +52,6 @@ public partial class GamepadButton : UserControl
     // How much of the fade runs before retraction ends; clamped to the shorter duration.
     private static readonly TimeSpan PickerFadeOverlap = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan ChoiceFadeDuration = TimeSpan.FromMilliseconds(80);
-    private static readonly TimeSpan SelectionFadeDuration = TimeSpan.FromMilliseconds(150);
-    private static readonly TimeSpan TrackColorFadeDuration = TimeSpan.FromMilliseconds(240);
-    private static readonly TimeSpan SelectionSnapDuration = TimeSpan.FromMilliseconds(180);
     private static readonly TimeSpan IconFadeDuration = TimeSpan.FromMilliseconds(40);
     private static readonly TimeSpan IconRotationDuration =
         TimeSpan.FromMilliseconds(SelectionSnapDuration.TotalMilliseconds / IconRotationSpeedMultiplier);
@@ -142,7 +140,7 @@ public partial class GamepadButton : UserControl
         ThumbButton.Background = CenterBrush;
         UpdateIconGeometries();
         ThumbIcon.Fill = CenterIconBrush;
-        ThumbButton.Transitions = [new BrushTransition { Property = Button.BackgroundProperty, Duration = SelectionFadeDuration }];
+        ThumbButton.Transitions = [ThumbColorTransition()];
         ThumbLayer.Transitions = [Transition(OpacityProperty, RevealDuration)];
         thumbScale.Transitions =
         [
@@ -151,7 +149,7 @@ public partial class GamepadButton : UserControl
         ];
         leftOffset.Transitions = PositionTransitions(RevealDuration);
         rightOffset.Transitions = PositionTransitions(RevealDuration);
-        thumbOffset.Transitions = PositionTransitions(SelectionSnapDuration);
+        thumbOffset.Transitions = [ThumbSnapTransition()];
         UpdateIconRotation();
         Track.Transitions = [Transition(WidthProperty, RevealDuration)];
         TrackFill.Transitions = [Transition(OpacityProperty, RevealDuration), TrackColorTransition(Border.BackgroundProperty)];
@@ -936,25 +934,5 @@ public partial class GamepadButton : UserControl
         GamepadButtonSelection.Left => LeftBrush,
         GamepadButtonSelection.Right => RightBrush,
         _ => CenterBrush
-    };
-
-    private static Transitions PositionTransitions(TimeSpan duration) =>
-    [
-        Transition(TranslateTransform.XProperty, duration),
-        Transition(TranslateTransform.YProperty, duration)
-    ];
-
-    private static BrushTransition TrackColorTransition(AvaloniaProperty property) => new()
-    {
-        Property = property,
-        Duration = TrackColorFadeDuration,
-        Easing = new SineEaseInOut()
-    };
-
-    private static DoubleTransition Transition(AvaloniaProperty property, TimeSpan duration) => new()
-    {
-        Property = property,
-        Duration = duration,
-        Easing = new CubicEaseOut()
     };
 }
