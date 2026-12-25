@@ -21,6 +21,7 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 /// </summary>
 /// <remarks>
 /// Dragging up or down and releasing cancels the gesture. Moving back before releasing resumes selection.
+/// Dragging horizontally past an outer choice keeps that choice selected.
 /// Set <see cref="ContentControl.HorizontalContentAlignment"/> to <c>Left</c> or <c>Right</c> to
 /// anchor the launcher at that edge and reveal the choices inward. The default is <c>Center</c>.
 /// In centered two-choice mode, drag to either choice to confirm it. With left or right alignment,
@@ -724,7 +725,8 @@ public partial class GamepadButton : UserControl
 
     private GamepadButtonSelection? GetChoiceAt(Point position)
     {
-        double x = position.X - LauncherCenter;
+        // Treat horizontal overflow as staying on the outermost choice.
+        double x = Math.Clamp(position.X - LauncherCenter, Math.Min(0, leftTarget), Math.Max(0, rightTarget));
         double halfWidth = ThumbButton.Width / 2;
         if (Math.Abs(position.Y - Bounds.Height / 2) > ThumbButton.Height / 2
             || IsVerticalCancellation(position)

@@ -19,8 +19,14 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
     [InlineData(true, 0, 0, false)]
     [InlineData(false, 70, 70, true)]
     [InlineData(true, -70, -70, false)]
+    [InlineData(false, 200, 200, true)]
+    [InlineData(true, -200, -200, false)]
+    [InlineData(false, -200, -200, false)]
+    [InlineData(true, 200, 200, true)]
+    [InlineData(false, 0, 200, true)]
     [InlineData(false, 70, 0, false)]
     [InlineData(false, 70, 70, false, 72)]
+    [InlineData(false, 200, 200, false, 72)]
     public Task PointerRelease_WithTapOrDrag_CommitsOnlyTheReleaseTarget(
         bool initialValue, double moveX, double releaseX, bool expected, double releaseY = 0) => uiThread.RunAsync(async () =>
     {
@@ -50,7 +56,8 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
             track.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, track, pointer,
                 window, start + new Vector(moveX, 0), 1, move, KeyModifiers.None));
             Assert.Equal(initialValue, source.IsChecked);
-            Assert.Same(initialValue ^ (moveX != 0) ? gamepad.RightIconGeometry : gamepad.LeftIconGeometry, icon.Data);
+            bool previewRight = moveX == 0 ? initialValue : moveX > 0;
+            Assert.Same(previewRight ? gamepad.RightIconGeometry : gamepad.LeftIconGeometry, icon.Data);
 
             var release = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
             track.RaiseEvent(new PointerReleasedEventArgs(track, pointer, window, start + new Vector(releaseX, releaseY),
@@ -70,7 +77,7 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
     [Theory]
     [InlineData(false, 350, 0.5, "#3A7EA0")]
     [InlineData(true, 650, 0.25, "#1D83B6")]
-    public Task PointerPress_WhenMovedInsideThenOutside_KeepsPreviewUntilExit(
+    public Task PointerPress_WhenMovedHorizontallyThenVertically_KeepsPreviewUntilVerticalExit(
         bool initialValue, int durationMs, double tint, string expectedTint) => uiThread.RunAsync(async () =>
     {
         var gamepad = new GamepadSwitch { IsChecked = initialValue };
@@ -116,9 +123,17 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
             double previewX = thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value.X;
             Assert.InRange(previewX, start.X + nudge - 0.5, start.X + nudge + 0.5);
 
-            Point destination = start + new Vector(0, -80);
+            Point beyondSide = start + new Vector(initialValue ? -200 : 200, 0);
             track.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, track, pointer,
-                window, destination, 2, move, KeyModifiers.None));
+                window, beyondSide, 2, move, KeyModifiers.None));
+            await Task.Delay(TimeSpan.FromMilliseconds(300));
+            Assert.Equal(Color.Parse(expectedTint), Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
+            Assert.Equal(Color.Parse(expectedTint), Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
+            Assert.Equal(initialValue, gamepad.IsChecked);
+
+            Point destination = beyondSide + new Vector(0, -80);
+            track.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent, track, pointer,
+                window, destination, 3, move, KeyModifiers.None));
             Assert.NotEqual(original, Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color);
             Assert.NotEqual(original, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
 
@@ -128,7 +143,7 @@ public sealed class GamepadSwitchTests(AvaloniaUiThread uiThread)
             Assert.Equal(original, Assert.IsAssignableFrom<ISolidColorBrush>(fill.Background).Color);
             Assert.Equal(start, thumb.TranslatePoint(new Rect(thumb.Bounds.Size).Center, window)!.Value);
             var release = new PointerPointProperties(RawInputModifiers.None, PointerUpdateKind.LeftButtonReleased);
-            track.RaiseEvent(new PointerReleasedEventArgs(track, pointer, window, destination, 3, release,
+            track.RaiseEvent(new PointerReleasedEventArgs(track, pointer, window, destination, 4, release,
                 KeyModifiers.None, MouseButton.Left));
             Assert.Equal(initialValue, gamepad.IsChecked);
         }

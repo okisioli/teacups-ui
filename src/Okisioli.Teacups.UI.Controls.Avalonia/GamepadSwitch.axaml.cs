@@ -13,6 +13,7 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 /// <summary>
 /// A two-position switch that flips on tap or keyboard activation and snaps to either side on drag.
 /// </summary>
+/// <remarks>Dragging past a horizontal end keeps that side selected. Releasing above or below the track cancels.</remarks>
 public partial class GamepadSwitch : UserControl
 {
     private const double DragThreshold = 8;
@@ -64,7 +65,7 @@ public partial class GamepadSwitch : UserControl
     private IPointer? activePointer;
     private Point pressPosition;
     private bool hasDragged;
-    private bool isPointerInside;
+    private bool isWithinTrackHeight;
     private bool? preview;
 
     public GamepadSwitch()
@@ -206,7 +207,7 @@ public partial class GamepadSwitch : UserControl
         activePointer = e.Pointer;
         pressPosition = e.GetPosition(SwitchTrack);
         hasDragged = false;
-        isPointerInside = true;
+        isWithinTrackHeight = true;
         ThumbButton.Focus(NavigationMethod.Pointer);
         e.Pointer.Capture(SwitchTrack);
         UpdateVisuals();
@@ -235,7 +236,7 @@ public partial class GamepadSwitch : UserControl
         e.PreventGestureRecognition();
         e.Handled = true;
         UpdatePointerPosition(e.GetPosition(SwitchTrack));
-        if (isPointerInside)
+        if (isWithinTrackHeight)
         {
             SetCurrentValue(IsCheckedProperty, preview ?? !IsChecked);
         }
@@ -245,11 +246,12 @@ public partial class GamepadSwitch : UserControl
 
     private void UpdatePointerPosition(Point position)
     {
-        isPointerInside = new Rect(SwitchTrack.Bounds.Size).Contains(position);
-        hasDragged |= Math.Abs(position.X - pressPosition.X) >= DragThreshold;
-        double midpoint = SwitchTrack.Bounds.Width / 2;
+        Size trackSize = SwitchTrack.Bounds.Size;
+        isWithinTrackHeight = position.Y >= 0 && position.Y <= trackSize.Height;
+        hasDragged |= Math.Abs(position.X - pressPosition.X) >= DragThreshold || position.X < 0 || position.X > trackSize.Width;
+        double midpoint = trackSize.Width / 2;
         preview = null;
-        if (isPointerInside && hasDragged)
+        if (isWithinTrackHeight && hasDragged)
         {
             preview = position.X == midpoint ? IsChecked : position.X > midpoint;
         }
@@ -282,7 +284,7 @@ public partial class GamepadSwitch : UserControl
     {
         IPointer? pointer = activePointer;
         activePointer = null;
-        isPointerInside = false;
+        isWithinTrackHeight = false;
         preview = null;
         if (pointer is not null && pointer.Captured == SwitchTrack)
         {
@@ -296,7 +298,7 @@ public partial class GamepadSwitch : UserControl
     {
         bool right = preview ?? IsChecked;
         bool isPressed = activePointer is not null;
-        bool showPressPreview = isPressed && isPointerInside;
+        bool showPressPreview = isPressed && isWithinTrackHeight;
         double halfTravel = (SwitchTrack.Width - SwitchTrack.Height) / 2;
         double offset = right ? halfTravel : -halfTravel;
         if (showPressPreview && right == IsChecked)
