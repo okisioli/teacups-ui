@@ -54,6 +54,7 @@ public partial class GamepadButton : UserControl
     private static readonly TimeSpan PickerFadeOverlap = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan ChoiceFadeDuration = TimeSpan.FromMilliseconds(80);
     private static readonly TimeSpan IconFadeDuration = TimeSpan.FromMilliseconds(40);
+    private static readonly IBrush UnselectedTwoChoiceBrush = Brushes.Gray;
     private static readonly TimeSpan IconRotationDuration =
         TimeSpan.FromMilliseconds(SelectionSnapDuration.TotalMilliseconds / IconRotationSpeedMultiplier);
 
@@ -314,10 +315,9 @@ public partial class GamepadButton : UserControl
             return;
         }
 
-        var choice = IsGestureActive ? selection ?? LauncherChoice : null;
         if (change.Property == CenterBrushProperty || change.Property == LeftBrushProperty || change.Property == RightBrushProperty)
         {
-            ThumbButton.Background = ChoiceBrush(choice);
+            ThumbButton.Background = IsGestureActive ? PickerBrush(selection) : CenterBrush;
             UpdateTrackBrush();
         }
         else if (change.Property == CenterIconBrushProperty || change.Property == LeftIconBrushProperty
@@ -397,15 +397,33 @@ public partial class GamepadButton : UserControl
         LeftChoice.IsVisible = RightChoice.IsVisible = true;
         LeftChoice.Transitions = RightChoice.Transitions = [Transition(OpacityProperty, ChoiceFadeDuration)];
         LeftChoice.Opacity = RightChoice.Opacity = 1;
-        UpdateTrackBrush();
-        TrackFill.Opacity = BaseWashOpacity;
-        ThumbButton.Background = ChoiceBrush(selection);
-        UpdateThumbIcon(selection);
-
-        if (IsTwoChoice && (keyboard || !IsDocked))
+        if (IsTwoChoice)
         {
-            ThumbLayer.Opacity = 0;
+            // The picker starts with its active colors, without animating from the resting brush.
+            var fillTransitions = TrackFill.Transitions;
+            var outlineTransitions = TrackOutline.Transitions;
+            var thumbTransitions = ThumbButton.Transitions;
+            TrackFill.Transitions = TrackOutline.Transitions = ThumbButton.Transitions = null;
+            UpdateTrackBrush();
+            ThumbButton.Background = PickerBrush(selection);
+            TrackFill.Transitions = fillTransitions;
+            TrackOutline.Transitions = outlineTransitions;
+            ThumbButton.Transitions = thumbTransitions;
+
+            if (selection is null)
+            {
+                ThumbIcon.IsVisible = false;
+                ThumbLayer.Opacity = 0;
+            }
         }
+        else
+        {
+            UpdateTrackBrush();
+            ThumbButton.Background = ChoiceBrush(selection);
+        }
+
+        TrackFill.Opacity = BaseWashOpacity;
+        UpdateThumbIcon(selection);
 
         if (IsTwoChoice && !IsDocked)
         {
@@ -671,9 +689,9 @@ public partial class GamepadButton : UserControl
         else
         {
             nextSelection = GetChoiceAt(position);
-            if (!IsTwoChoice && nextSelection is null)
+            if (nextSelection is null)
             {
-                // Keep the last preview while crossing the spacing between docked choices.
+                // Keep the last preview across the gap while leaving it unselectable.
                 return null;
             }
         }
@@ -699,12 +717,11 @@ public partial class GamepadButton : UserControl
             ThumbButton.Background = ChoiceBrush(choice);
             if (IsTwoChoice)
             {
-                bool hasSelection = selection.HasValue;
-                ThumbIcon.IsVisible = hasSelection;
+                ThumbIcon.IsVisible = true;
                 if (!IsDocked)
                 {
-                    ThumbLayer.Opacity = hasSelection ? 1 : 0;
-                    thumbScale.ScaleX = thumbScale.ScaleY = hasSelection ? 1 : 0.55;
+                    ThumbLayer.Opacity = 1;
+                    thumbScale.ScaleX = thumbScale.ScaleY = 1;
                 }
             }
 
@@ -748,7 +765,10 @@ public partial class GamepadButton : UserControl
         return !IsTwoChoice && Math.Abs(x) <= halfWidth ? GamepadButtonSelection.Center : null;
     }
 
-    private void UpdateTrackBrush() => SetTrackBrush(IsGestureActive ? ChoiceBrush(selection) : CenterBrush);
+    private void UpdateTrackBrush() => SetTrackBrush(IsGestureActive ? PickerBrush(selection) : CenterBrush);
+
+    private IBrush PickerBrush(GamepadButtonSelection? choice) =>
+        IsTwoChoice && choice is null ? UnselectedTwoChoiceBrush : ChoiceBrush(choice);
 
     private void SetTrackBrush(IBrush brush)
     {
