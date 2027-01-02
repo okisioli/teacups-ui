@@ -1,0 +1,27 @@
+<Styles xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Style Selector="Window">
+    <Setter Property="Background" Value="{DynamicResource TeacupsCanvasBrush}" />
+    <Setter Property="FontSize" Value="14" />
+  </Style>
+  <Style Selector="Border.panel">
+    <Setter Property="Background" Value="{DynamicResource TeacupsPanelBrush}" />
+    <Setter Property="CornerRadius" Value="{DynamicResource TeacupsPanelCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource TeacupsPanelPadding}" />
+  </Style>
+  <Style Selector="TextBlock.muted">
+    <Setter Property="Foreground" Value="{DynamicResource TeacupsMutedTextBrush}" />
+  </Style>
+  <Style Selector="TextBlock.heading">
+    <Setter Property="FontSize" Value="18" />
+    <Setter Property="FontWeight" Value="SemiBold" />
+  </Style>
+  <Style Selector="TextBox">
+    <Setter Property="CornerRadius" Value="{DynamicResource TeacupsTextBoxCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource TeacupsTextBoxPadding}" />
+  </Style>
+  <Style Selector="Button">
+    <Setter Property="CornerRadius" Value="{DynamicResource TeacupsButtonCornerRadius}" />
+    <Setter Property="Padding" Value="{DynamicResource TeacupsButtonPadding}" />
+  </Style>
+</Styles>
