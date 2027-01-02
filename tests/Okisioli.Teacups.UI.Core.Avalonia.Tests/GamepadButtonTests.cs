@@ -223,10 +223,11 @@ public sealed class GamepadButtonTests(AvaloniaUiThread uiThread)
             void MoveTo(double offset) => gamepad.RaiseEvent(new PointerEventArgs(InputElement.PointerMovedEvent,
                 gamepad, pointer, window, start + new Vector(offset, 0), 1, move, KeyModifiers.None));
 
+            Color restingColor = Assert.IsAssignableFrom<ISolidColorBrush>(thumb.Background).Color;
             thumb.RaiseEvent(new PointerPressedEventArgs(thumb, pointer, window, start, 0, press, KeyModifiers.None));
             if (mode == GamepadButtonSelectionMode.TwoChoice && alignment == HorizontalAlignment.Center)
             {
-                Assert.Equal(Colors.Gray, OutlineColor());
+                Assert.Equal(restingColor, OutlineColor());
                 Assert.False(thumbIcon.IsVisible);
             }
 
