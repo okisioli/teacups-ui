@@ -14,11 +14,31 @@
     <Style Selector="Button#OpenNavigationMenu">
       <Setter Property="IsVisible" Value="False" />
     </Style>
-    <Style Selector="DockPanel.portrait > Button#OpenNavigationMenu">
+    <Style Selector="Grid#DemoLayout.portrait > Button#OpenNavigationMenu">
       <Setter Property="IsVisible" Value="True" />
     </Style>
-    <Style Selector="DockPanel.portrait > TabControl#DemoTabs /template/ ItemsPresenter#PART_ItemsPresenter">
+    <Style Selector="Grid#DemoLayout.portrait > TabControl#DemoTabs">
+      <Setter Property="Margin" Value="0" />
+      <Setter Property="Padding" Value="0" />
+    </Style>
+    <Style Selector="Grid#DemoLayout.portrait > TabControl#DemoTabs /template/ ItemsPresenter#PART_ItemsPresenter">
       <Setter Property="IsVisible" Value="False" />
+    </Style>
+    <Style Selector="Grid#DemoLayout.landscape">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
+    </Style>
+    <Style Selector="Grid#DemoLayout.landscape > TabControl#DemoTabs">
+      <Setter Property="Margin" Value="16" />
+      <Setter Property="Padding" Value="16,0,0,0" />
+    </Style>
+    <Style Selector="Grid#DemoLayout.landscape > TabControl#DemoTabs /template/ ContentPresenter#PART_SelectedContentHost,
+                     Grid#DemoLayout.landscape > TabControl#DemoTabs /template/ ContentPresenter#PART_SelectedContentHost2">
+      <Setter Property="Background" Value="{DynamicResource TeacupsCanvasBrush}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource SystemControlForegroundBaseLowBrush}" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="14" />
+      <Setter Property="Padding" Value="8" />
+      <Setter Property="ClipToBounds" Value="True" />
     </Style>
   </UserControl.Styles>
   <local:DrawerSheet x:Name="NavigationDrawer" Placement="Left" SheetHorizontalAlignment="Left">
@@ -35,21 +55,20 @@
       </Border>
     </local:DrawerSheet.SheetContent>
 
-    <DockPanel x:Name="DemoLayout">
-      <Button x:Name="OpenNavigationMenu" DockPanel.Dock="Top" Margin="20,8,20,0"
-              Width="44" Height="44" HorizontalAlignment="Left"
+    <Grid x:Name="DemoLayout" Classes="portrait">
+      <Button x:Name="OpenNavigationMenu" Margin="12,8,0,0" ZIndex="10"
+              Width="44" Height="44" HorizontalAlignment="Left" VerticalAlignment="Top"
               HorizontalContentAlignment="Center" VerticalContentAlignment="Center"
               AutomationProperties.Name="Open navigation menu" ToolTip.Tip="Open navigation menu"
               Click="OnOpenNavigationClick">
         <PathIcon Width="20" Height="20"
                   Data="M 2,3 H 18 V 5 H 2 Z M 2,9 H 18 V 11 H 2 Z M 2,15 H 18 V 17 H 2 Z" />
       </Button>
-      <TabControl x:Name="DemoTabs" TabStripPlacement="Left" Margin="20,0,20,20">
+      <TabControl x:Name="DemoTabs" TabStripPlacement="Left" Background="Transparent">
         <TabItem Header="Controls">
-          <ScrollViewer Margin="0,4,0,0"
-                        VerticalScrollBarVisibility="Auto"
+          <ScrollViewer VerticalScrollBarVisibility="Auto"
                         HorizontalScrollBarVisibility="Disabled">
-            <ItemsControl MaxWidth="600" AutomationProperties.Name="Control showcases">
+            <ItemsControl MaxWidth="600" Margin="16,0" AutomationProperties.Name="Control showcases">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <StackPanel Spacing="12" />
@@ -381,6 +400,6 @@
           </StackPanel>
         </TabItem>
       </TabControl>
-    </DockPanel>
+    </Grid>
   </local:DrawerSheet>
 </UserControl>
