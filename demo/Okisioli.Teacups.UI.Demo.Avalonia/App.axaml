@@ -1,15 +1,23 @@
 <Application xmlns="https://github.com/avaloniaui"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:Okisioli.Teacups.UI.Controls.Avalonia;assembly=Okisioli.Teacups.UI.Controls.Avalonia"
              x:Class="Okisioli.Teacups.UI.Demo.Avalonia.App">
   <Application.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceInclude Source="avares://Okisioli.Teacups.UI.Controls.Avalonia/Themes/RatingBar.axaml" />
+        <ResourceInclude Source="avares://Okisioli.Teacups.UI.Themes.Avalonia/Themes/FluentResources.axaml" />
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </Application.Resources>
   <Application.Styles>
     <FluentTheme />
+    <Style Selector="Grid.demo-host">
+      <Setter Property="Background" Value="{DynamicResource SystemControlBackgroundChromeMediumLowBrush}" />
+    </Style>
+    <Style Selector="local|RootView.demo-canvas">
+      <Setter Property="Background" Value="{DynamicResource TeacupsCanvasBrush}" />
+    </Style>
     <StyleInclude Source="avares://Okisioli.Teacups.UI.Controls.Avalonia/Themes/CircularProgressBar.axaml" />
   </Application.Styles>
 </Application>
