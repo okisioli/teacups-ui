@@ -20,7 +20,7 @@ public sealed class DialogServiceTests
     public Task ShowDialogAsync_BuiltInDialog_ReturnsChoiceAndFinalInput(
         DialogChoice choice, bool withInput, string? finalText)
     {
-        return RunOnDispatcherAsync(async dispatcher =>
+        return WpfUiThread.RunAsync(async dispatcher =>
         {
             IDialogService service = new DialogService(dispatcher);
             void Configure(DialogBuilder dialog)
@@ -176,37 +176,10 @@ public sealed class DialogServiceTests
     private static Task RunDialogTestAsync(
         Action<Window, TestViewModel> dismiss, DialogChoice expectedResult, bool? modal = null)
     {
-        return RunOnDispatcherAsync(dispatcher => CheckDialogAsync(dispatcher, dismiss, expectedResult, modal));
+        return WpfUiThread.RunAsync(dispatcher => CheckDialogAsync(dispatcher, dismiss, expectedResult, modal));
     }
 
-    private static async Task RunOnDispatcherAsync(Func<Dispatcher, Task> check)
-    {
-        var dispatcherReady = new TaskCompletionSource<Dispatcher>(
-            TaskCreationOptions.RunContinuationsAsynchronously);
-        var thread = new Thread(() =>
-        {
-            dispatcherReady.SetResult(Dispatcher.CurrentDispatcher);
-            Dispatcher.Run();
-        })
-        {
-            IsBackground = true
-        };
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-
-        var dispatcher = await dispatcherReady.Task.WaitAsync(Timeout);
-        try
-        {
-            var test = dispatcher.InvokeAsync(() => check(dispatcher));
-            await test.Task.Unwrap().WaitAsync(Timeout + Timeout);
-        }
-        finally
-        {
-            dispatcher.BeginInvokeShutdown(DispatcherPriority.Normal);
-        }
-    }
-
-    private static async Task CheckDialogAsync(
+   private static async Task CheckDialogAsync(
         Dispatcher dispatcher, Action<Window, TestViewModel> dismiss, DialogChoice expectedResult, bool? modal)
     {
         var model = new TestViewModel();

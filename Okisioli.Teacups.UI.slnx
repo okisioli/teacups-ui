@@ -12,4 +12,5 @@
   <Project Path="demo/Okisioli.Teacups.UI.Fastr.Demo.WPF/Okisioli.Teacups.UI.Fastr.Demo.WPF.csproj" />
   <Project Path="tests/Okisioli.Teacups.UI.Core.WPF.Tests/Okisioli.Teacups.UI.Core.WPF.Tests.csproj" />
   <Project Path="tests/Okisioli.Teacups.UI.Core.Avalonia.Tests/Okisioli.Teacups.UI.Core.Avalonia.Tests.csproj" />
+  <Project Path="src/Okisioli.Teacups.UI.Themes.Avalonia/Okisioli.Teacups.UI.Themes.Avalonia.csproj" />
 </Solution>

@@ -1,10 +1,11 @@
 using System.Windows;
 using System.Windows.Input;
 using Microsoft.Xaml.Behaviors;
+using Okisioli.Teacups.Core;
 
 namespace Okisioli.Teacups.UI.Behaviors.WPF;
 
-/// <summary>Runs a command after the user presses and holds the associated control.</summary>
+/// <summary>Responds after the user presses and holds the associated control.</summary>
 public sealed class LongPressBehavior : Behavior<FrameworkElement>
 {
     private CancellationTokenSource? cancellationTokenSource;
@@ -23,19 +24,26 @@ public sealed class LongPressBehavior : Behavior<FrameworkElement>
             typeof(LongPressBehavior),
             new PropertyMetadata(TimeSpan.FromMilliseconds(500)));
 
-    /// <summary>Gets or sets the command, which receives the associated control's data context.</summary>
+    /// <summary>Gets or sets the optional command, which receives the associated control's data context.</summary>
     public ICommand? Command
     {
         get => (ICommand?)GetValue(CommandProperty);
         set => SetValue(CommandProperty, value);
     }
 
-    /// <summary>Gets or sets how long to hold before invoking the command. Defaults to 500 milliseconds.</summary>
+    /// <summary>Gets or sets how long to hold before processing a long press. Defaults to 500 milliseconds.</summary>
     public TimeSpan Duration
     {
         get => (TimeSpan)GetValue(DurationProperty);
         set => SetValue(DurationProperty, value);
     }
+
+    /// <summary>Occurs when the hold duration elapses, following the optional command.</summary>
+    /// <remarks>
+    /// The event argument's Item is the associated control's data context. If the command rejects
+    /// that data context, the event is skipped.
+    /// </remarks>
+    public event EventHandler<EventArgs<object?>>? LongPressed;
 
     protected override void OnAttached()
     {
@@ -61,21 +69,31 @@ public sealed class LongPressBehavior : Behavior<FrameworkElement>
         CancelPress();
         cancellationTokenSource = new CancellationTokenSource();
         hasInvoked = false;
+        var cancellationToken = cancellationTokenSource.Token;
 
         try
         {
-            await Task.Delay(Duration, cancellationTokenSource.Token);
+            await Task.Delay(Duration, cancellationToken);
         }
         catch (TaskCanceledException)
         {
             return;
         }
 
-        if (Command?.CanExecute(AssociatedObject.DataContext) != true)
+        if (cancellationToken.IsCancellationRequested || AssociatedObject is not { } associatedObject)
+            return;
+
+        var command = Command;
+        if (command is null && LongPressed is null)
+            return;
+
+        var parameter = associatedObject.DataContext;
+        if (command is not null && !command.CanExecute(parameter))
             return;
 
         hasInvoked = true;
-        Command.Execute(AssociatedObject.DataContext);
+        command?.Execute(parameter);
+        LongPressed?.Invoke(this, new EventArgs<object?>(parameter));
     }
 
     private void OnMouseLeftButtonUp(object sender, MouseButtonEventArgs eventArgs)

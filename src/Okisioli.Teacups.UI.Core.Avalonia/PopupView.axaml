@@ -31,7 +31,7 @@
     </ControlTheme>
   </UserControl.Resources>
   <UserControl.Styles>
-    <Style Selector="UserControl Border#Surface">
+    <Style Selector=":is(UserControl):not(.snackbar) Border#Surface">
       <Setter Property="Background" Value="{DynamicResource SystemRegionBrush}" />
     </Style>
     <Style Selector="UserControl.snackbar Border#Surface">

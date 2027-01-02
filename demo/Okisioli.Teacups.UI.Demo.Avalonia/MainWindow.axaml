@@ -183,6 +183,13 @@
                   </Viewbox>
                 </StackPanel>
               </Grid>
+              <Grid Classes="showcase" AutomationProperties.Name="Gamepad Switch">
+                <StackPanel Spacing="8">
+                  <TextBlock Classes="showcase-heading" Text="Gamepad Switch" />
+                  <local:GamepadSwitch HorizontalAlignment="Center" AutomationProperties.Name="Gamepad switch demo"
+                                       LeftBrush="#757575" RightBrush="#0088CC" Cursor="Hand" />
+                </StackPanel>
+              </Grid>
             </ItemsControl>
           </ScrollViewer>
         </TabItem>
@@ -343,8 +350,8 @@
             <TextBlock Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
                        TextWrapping="Wrap"
                        Text="Open a centered or full-screen dialog." />
-            <CheckBox x:Name="FullScreenDialog" Content="Full screen" />
-            <CheckBox x:Name="ModalDialog" Content="Modal" IsEnabled="{Binding !#FullScreenDialog.IsChecked}" />
+            <CheckBox x:Name="FullScreenDialog" Content="Full screen (custom dialog)" />
+            <CheckBox x:Name="ModalDialog" Content="Modal" />
             <Button HorizontalAlignment="Left" Content="Show custom dialog"
                     IsEnabled="{Binding CanShowDialog}" Click="OnShowDialogClick" />
             <WrapPanel>

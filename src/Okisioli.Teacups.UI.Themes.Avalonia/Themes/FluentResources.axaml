@@ -1,0 +1,25 @@
+<ResourceDictionary xmlns="https://github.com/avaloniaui"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <ResourceDictionary.ThemeDictionaries>
+    <ResourceDictionary x:Key="Light">
+      <SolidColorBrush x:Key="TeacupsCanvasBrush" Color="#F7F7F7" />
+      <SolidColorBrush x:Key="TeacupsPanelBrush" Color="#FFFFFF" />
+      <SolidColorBrush x:Key="TeacupsMutedTextBrush" Color="#595959" />
+    </ResourceDictionary>
+    <ResourceDictionary x:Key="Dark">
+      <SolidColorBrush x:Key="TeacupsCanvasBrush" Color="#171717" />
+      <SolidColorBrush x:Key="TeacupsPanelBrush" Color="#242424" />
+      <SolidColorBrush x:Key="TeacupsMutedTextBrush" Color="#C0C0C0" />
+    </ResourceDictionary>
+  </ResourceDictionary.ThemeDictionaries>
+  <CornerRadius x:Key="TeacupsButtonCornerRadius">20</CornerRadius>
+  <Thickness x:Key="TeacupsButtonPadding">14,8</Thickness>
+  <CornerRadius x:Key="TeacupsTextBoxCornerRadius">8</CornerRadius>
+  <Thickness x:Key="TeacupsTextBoxPadding">12,9</Thickness>
+  <CornerRadius x:Key="TeacupsPanelCornerRadius">16</CornerRadius>
+  <Thickness x:Key="TeacupsPanelPadding">20</Thickness>
+  <SolidColorBrush x:Key="TeacupsAccentBrush" Color="{DynamicResource SystemAccentColor}" />
+  <SolidColorBrush x:Key="TextControlBorderBrush" Color="{DynamicResource SystemAccentColor}" Opacity="0.6" />
+  <SolidColorBrush x:Key="TextControlBorderBrushPointerOver" Color="{DynamicResource SystemAccentColor}" />
+  <SolidColorBrush x:Key="TextControlBorderBrushFocused" Color="{DynamicResource SystemAccentColor}" />
+</ResourceDictionary>

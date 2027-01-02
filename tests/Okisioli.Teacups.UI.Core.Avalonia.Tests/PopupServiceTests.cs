@@ -1,5 +1,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.VisualTree;
 using Okisioli.Teacups.UI.Controls.Avalonia;
 using Xunit;
@@ -9,6 +11,41 @@ namespace Okisioli.Teacups.UI.Core.Avalonia.Tests;
 [Collection(nameof(AvaloniaUiTests))]
 public sealed class PopupServiceTests(AvaloniaUiThread uiThread)
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public Task ShowToast_FluentTheme_ShowsOpaqueBackground(bool darkMode)
+    {
+        return uiThread.RunAsync(() =>
+        {
+            var root = new RootView();
+            var window = new Window
+            {
+                Content = root,
+                RequestedThemeVariant = darkMode ? ThemeVariant.Dark : ThemeVariant.Light,
+                ShowInTaskbar = false
+            };
+            try
+            {
+                window.Show();
+                new PopupService(root).ShowToast("Settings saved.");
+                window.UpdateLayout();
+
+                var toast = Assert.IsAssignableFrom<Control>(root.ToastContent);
+                var surface = Assert.Single(toast.GetVisualDescendants().OfType<Border>(), border => border.Name == "Surface");
+                var background = Assert.IsAssignableFrom<ISolidColorBrush>(surface.Background);
+                Assert.Equal(byte.MaxValue, background.Color.A);
+                Assert.Equal(1d, background.Opacity);
+            }
+            finally
+            {
+                window.Close();
+            }
+
+            return Task.CompletedTask;
+        });
+    }
+
     [Fact]
     public Task ShowToast_AlreadyShowing_DisplaysNextToastAfterFirstCloses()
     {

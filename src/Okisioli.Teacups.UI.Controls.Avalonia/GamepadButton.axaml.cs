@@ -12,6 +12,7 @@ using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Media.Immutable;
 using Avalonia.Styling;
+using static Okisioli.Teacups.UI.Controls.Avalonia.GamepadTransitions;
 
 namespace Okisioli.Teacups.UI.Controls.Avalonia;
 
@@ -20,6 +21,7 @@ namespace Okisioli.Teacups.UI.Controls.Avalonia;
 /// </summary>
 /// <remarks>
 /// Dragging up or down and releasing cancels the gesture. Moving back before releasing resumes selection.
+/// Dragging horizontally past an outer choice keeps that choice selected.
 /// Set <see cref="ContentControl.HorizontalContentAlignment"/> to <c>Left</c> or <c>Right</c> to
 /// anchor the launcher at that edge and reveal the choices inward. The default is <c>Center</c>.
 /// In centered two-choice mode, drag to either choice to confirm it. With left or right alignment,
@@ -51,9 +53,6 @@ public partial class GamepadButton : UserControl
     // How much of the fade runs before retraction ends; clamped to the shorter duration.
     private static readonly TimeSpan PickerFadeOverlap = TimeSpan.FromMilliseconds(100);
     private static readonly TimeSpan ChoiceFadeDuration = TimeSpan.FromMilliseconds(80);
-    private static readonly TimeSpan SelectionFadeDuration = TimeSpan.FromMilliseconds(150);
-    private static readonly TimeSpan TrackColorFadeDuration = TimeSpan.FromMilliseconds(240);
-    private static readonly TimeSpan SelectionSnapDuration = TimeSpan.FromMilliseconds(180);
     private static readonly TimeSpan IconFadeDuration = TimeSpan.FromMilliseconds(40);
     private static readonly TimeSpan IconRotationDuration =
         TimeSpan.FromMilliseconds(SelectionSnapDuration.TotalMilliseconds / IconRotationSpeedMultiplier);
@@ -142,7 +141,7 @@ public partial class GamepadButton : UserControl
         ThumbButton.Background = CenterBrush;
         UpdateIconGeometries();
         ThumbIcon.Fill = CenterIconBrush;
-        ThumbButton.Transitions = [new BrushTransition { Property = Button.BackgroundProperty, Duration = SelectionFadeDuration }];
+        ThumbButton.Transitions = [ThumbColorTransition()];
         ThumbLayer.Transitions = [Transition(OpacityProperty, RevealDuration)];
         thumbScale.Transitions =
         [
@@ -151,7 +150,7 @@ public partial class GamepadButton : UserControl
         ];
         leftOffset.Transitions = PositionTransitions(RevealDuration);
         rightOffset.Transitions = PositionTransitions(RevealDuration);
-        thumbOffset.Transitions = PositionTransitions(SelectionSnapDuration);
+        thumbOffset.Transitions = [ThumbSnapTransition()];
         UpdateIconRotation();
         Track.Transitions = [Transition(WidthProperty, RevealDuration)];
         TrackFill.Transitions = [Transition(OpacityProperty, RevealDuration), TrackColorTransition(Border.BackgroundProperty)];
@@ -315,10 +314,9 @@ public partial class GamepadButton : UserControl
             return;
         }
 
-        var choice = IsGestureActive ? selection ?? LauncherChoice : null;
         if (change.Property == CenterBrushProperty || change.Property == LeftBrushProperty || change.Property == RightBrushProperty)
         {
-            ThumbButton.Background = ChoiceBrush(choice);
+            ThumbButton.Background = IsGestureActive ? ChoiceBrush(selection) : CenterBrush;
             UpdateTrackBrush();
         }
         else if (change.Property == CenterIconBrushProperty || change.Property == LeftIconBrushProperty
@@ -398,15 +396,33 @@ public partial class GamepadButton : UserControl
         LeftChoice.IsVisible = RightChoice.IsVisible = true;
         LeftChoice.Transitions = RightChoice.Transitions = [Transition(OpacityProperty, ChoiceFadeDuration)];
         LeftChoice.Opacity = RightChoice.Opacity = 1;
-        UpdateTrackBrush();
-        TrackFill.Opacity = BaseWashOpacity;
-        ThumbButton.Background = ChoiceBrush(selection);
-        UpdateThumbIcon(selection);
-
-        if (IsTwoChoice && (keyboard || !IsDocked))
+        if (IsTwoChoice)
         {
-            ThumbLayer.Opacity = 0;
+            // Apply the initial picker color without a transition; an undecided picker uses CenterBrush.
+            var fillTransitions = TrackFill.Transitions;
+            var outlineTransitions = TrackOutline.Transitions;
+            var thumbTransitions = ThumbButton.Transitions;
+            TrackFill.Transitions = TrackOutline.Transitions = ThumbButton.Transitions = null;
+            UpdateTrackBrush();
+            ThumbButton.Background = ChoiceBrush(selection);
+            TrackFill.Transitions = fillTransitions;
+            TrackOutline.Transitions = outlineTransitions;
+            ThumbButton.Transitions = thumbTransitions;
+
+            if (selection is null)
+            {
+                ThumbIcon.IsVisible = false;
+                ThumbLayer.Opacity = 0;
+            }
         }
+        else
+        {
+            UpdateTrackBrush();
+            ThumbButton.Background = ChoiceBrush(selection);
+        }
+
+        TrackFill.Opacity = BaseWashOpacity;
+        UpdateThumbIcon(selection);
 
         if (IsTwoChoice && !IsDocked)
         {
@@ -672,9 +688,9 @@ public partial class GamepadButton : UserControl
         else
         {
             nextSelection = GetChoiceAt(position);
-            if (!IsTwoChoice && nextSelection is null)
+            if (nextSelection is null)
             {
-                // Keep the last preview while crossing the spacing between docked choices.
+                // Keep the last preview across the gap while leaving it unselectable.
                 return null;
             }
         }
@@ -700,12 +716,11 @@ public partial class GamepadButton : UserControl
             ThumbButton.Background = ChoiceBrush(choice);
             if (IsTwoChoice)
             {
-                bool hasSelection = selection.HasValue;
-                ThumbIcon.IsVisible = hasSelection;
+                ThumbIcon.IsVisible = true;
                 if (!IsDocked)
                 {
-                    ThumbLayer.Opacity = hasSelection ? 1 : 0;
-                    thumbScale.ScaleX = thumbScale.ScaleY = hasSelection ? 1 : 0.55;
+                    ThumbLayer.Opacity = 1;
+                    thumbScale.ScaleX = thumbScale.ScaleY = 1;
                 }
             }
 
@@ -726,7 +741,8 @@ public partial class GamepadButton : UserControl
 
     private GamepadButtonSelection? GetChoiceAt(Point position)
     {
-        double x = position.X - LauncherCenter;
+        // Treat horizontal overflow as staying on the outermost choice.
+        double x = Math.Clamp(position.X - LauncherCenter, Math.Min(0, leftTarget), Math.Max(0, rightTarget));
         double halfWidth = ThumbButton.Width / 2;
         if (Math.Abs(position.Y - Bounds.Height / 2) > ThumbButton.Height / 2
             || IsVerticalCancellation(position)
@@ -936,25 +952,5 @@ public partial class GamepadButton : UserControl
         GamepadButtonSelection.Left => LeftBrush,
         GamepadButtonSelection.Right => RightBrush,
         _ => CenterBrush
-    };
-
-    private static Transitions PositionTransitions(TimeSpan duration) =>
-    [
-        Transition(TranslateTransform.XProperty, duration),
-        Transition(TranslateTransform.YProperty, duration)
-    ];
-
-    private static BrushTransition TrackColorTransition(AvaloniaProperty property) => new()
-    {
-        Property = property,
-        Duration = TrackColorFadeDuration,
-        Easing = new SineEaseInOut()
-    };
-
-    private static DoubleTransition Transition(AvaloniaProperty property, TimeSpan duration) => new()
-    {
-        Property = property,
-        Duration = duration,
-        Easing = new CubicEaseOut()
     };
 }

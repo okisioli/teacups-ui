@@ -1,0 +1,4 @@
+{
+  "disabledLabels": ["skip-review", "no-review"],
+  "ignorePatterns": "/README.md\n/LICENSE.md"
+}
