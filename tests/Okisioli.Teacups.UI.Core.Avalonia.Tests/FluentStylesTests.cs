@@ -1,8 +1,10 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Markup.Xaml.MarkupExtensions;
 using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Avalonia.Themes.Fluent;
 using Xunit;
 
 namespace Okisioli.Teacups.UI.Core.Avalonia.Tests;
@@ -74,6 +76,65 @@ public sealed class FluentStylesTests(AvaloniaUiThread uiThread)
             window.Close();
             application.Styles.Remove(styles);
             application.Resources.MergedDictionaries.Remove(resources);
+        }
+        return Task.CompletedTask;
+    });
+
+    [Fact]
+    public Task Overlay_UsesConfiguredFluentAccentForBothThemeVariants() => uiThread.RunAsync(() =>
+    {
+        var application = Application.Current!;
+        var originalTheme = application.Styles.OfType<FluentTheme>().Single();
+        var originalVariant = application.RequestedThemeVariant;
+        var darkAccent = Color.Parse("#F99AC6");
+        var lightAccent = Color.Parse("#2468B2");
+        var theme = new FluentTheme
+        {
+            Palettes =
+            {
+                [ThemeVariant.Dark] = new ColorPaletteResources { Accent = darkAccent },
+                [ThemeVariant.Light] = new ColorPaletteResources { Accent = lightAccent },
+            },
+        };
+        var resourcesUri = new Uri("avares://Okisioli.Teacups.UI.Themes.Avalonia/Themes/FluentResources.axaml");
+        var resources = new ResourceInclude(resourcesUri) { Source = resourcesUri };
+        var accent = new TextBlock { Text = "Accent" };
+        accent.Bind(TextBlock.ForegroundProperty, new DynamicResourceExtension("TeacupsAccentBrush"));
+        var window = new Window
+        {
+            Content = accent,
+            Width = 320,
+            Height = 240,
+            ShowActivated = false,
+            ShowInTaskbar = false,
+            Opacity = 0,
+        };
+
+        application.Styles.Remove(originalTheme);
+        application.Styles.Add(theme);
+        application.Resources.MergedDictionaries.Add(resources);
+        try
+        {
+            application.RequestedThemeVariant = ThemeVariant.Dark;
+            window.Show();
+            window.UpdateLayout();
+            Assert.Equal(darkAccent, Assert.IsAssignableFrom<ISolidColorBrush>(accent.Foreground).Color);
+
+            application.RequestedThemeVariant = ThemeVariant.Light;
+            window.UpdateLayout();
+            Assert.Equal(lightAccent, Assert.IsAssignableFrom<ISolidColorBrush>(accent.Foreground).Color);
+
+            application.RequestedThemeVariant = ThemeVariant.Dark;
+            window.UpdateLayout();
+            Assert.Equal(darkAccent, Assert.IsAssignableFrom<ISolidColorBrush>(accent.Foreground).Color);
+        }
+        finally
+        {
+            window.Close();
+            application.Resources.MergedDictionaries.Remove(resources);
+            application.Styles.Remove(theme);
+            application.Styles.Add(originalTheme);
+            application.RequestedThemeVariant = originalVariant;
         }
         return Task.CompletedTask;
     });
