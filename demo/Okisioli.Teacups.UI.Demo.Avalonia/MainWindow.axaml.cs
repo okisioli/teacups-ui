@@ -60,6 +60,7 @@ public partial class MainWindow : UserControl
     {
         var isPortrait = args.NewSize.Width <= args.NewSize.Height;
         DemoLayout.Classes.Set("portrait", isPortrait);
+        DemoLayout.Classes.Set("landscape", !isPortrait);
         if (!isPortrait)
         {
             NavigationDrawer.IsExpanded = false;

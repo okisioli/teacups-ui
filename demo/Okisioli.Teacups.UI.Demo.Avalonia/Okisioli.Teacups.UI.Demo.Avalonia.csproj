@@ -14,5 +14,6 @@
     <ProjectReference Include="..\..\src\Okisioli.Teacups.UI.Controls.Avalonia\Okisioli.Teacups.UI.Controls.Avalonia.csproj" />
     <ProjectReference Include="..\..\src\Okisioli.Teacups.UI.Core\Okisioli.Teacups.UI.Core.csproj" />
     <ProjectReference Include="..\..\src\Okisioli.Teacups.UI.Core.Avalonia\Okisioli.Teacups.UI.Core.Avalonia.csproj" />
+    <ProjectReference Include="..\..\src\Okisioli.Teacups.UI.Themes.Avalonia\Okisioli.Teacups.UI.Themes.Avalonia.csproj" />
   </ItemGroup>
 </Project>
